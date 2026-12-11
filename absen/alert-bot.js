@@ -1,52 +1,80 @@
 const https = require('https');
 
-// Konfigurasi Supabase (ambil dari GitHub Actions Secrets / Environment)
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://atibhgbpdxvjngqdiklg.supabase.co";
-const SUPABASE_KEY = process.env.SUPABASE_KEY || "";
+const SUPABASE_KEY = process.env.SUPABASE_KEY || process.env.SUPABASE_ANON_KEY || "";
 
-function fetchJson(url, headers = {}) {
+function requestJson(method, url, headers = {}, body = null) {
     return new Promise((resolve, reject) => {
         const urlObj = new URL(url);
+        const payloadStr = body ? JSON.stringify(body) : null;
+        const reqHeaders = { ...headers };
+
+        if (payloadStr) {
+            reqHeaders['Content-Type'] = 'application/json';
+            reqHeaders['Content-Length'] = Buffer.byteLength(payloadStr);
+        }
+
         const options = {
             hostname: urlObj.hostname,
             path: urlObj.pathname + urlObj.search,
-            method: 'GET',
-            headers: headers
+            method,
+            headers: reqHeaders
         };
 
-        https.get(options, (res) => {
+        const req = https.request(options, (res) => {
             let data = '';
             res.on('data', (chunk) => { data += chunk; });
             res.on('end', () => {
                 if (res.statusCode && (res.statusCode < 200 || res.statusCode >= 300)) {
                     return reject(new Error(`HTTP ${res.statusCode}: ${data}`));
                 }
+                if (!data) return resolve(null);
                 try {
                     resolve(JSON.parse(data));
                 } catch (err) {
                     reject(err);
                 }
             });
-        }).on('error', (err) => {
-            reject(err);
         });
+
+        req.on('error', reject);
+        if (payloadStr) req.write(payloadStr);
+        req.end();
     });
 }
 
-// Mengambil URL webhook dari tabel app_webhooks di Supabase
-async function getWebhookFromSupabase(keyName) {
+function getSupabaseHeaders() {
     if (!SUPABASE_KEY) {
-        throw new Error("SUPABASE_KEY belum diatur di environment/secrets.");
+        throw new Error("SUPABASE_KEY atau SUPABASE_ANON_KEY belum diatur di environment/secrets.");
     }
-
-    const endpoint = `${SUPABASE_URL}/rest/v1/app_webhooks?key_name=eq.${encodeURIComponent(keyName)}&select=url&limit=1`;
-    const rows = await fetchJson(endpoint, {
+    return {
         apikey: SUPABASE_KEY,
         Authorization: `Bearer ${SUPABASE_KEY}`,
         'Content-Type': 'application/json'
-    });
+    };
+}
 
+async function getWebhookFromSupabase(keyName) {
+    const endpoint = `${SUPABASE_URL}/rest/v1/app_webhooks?key_name=eq.${encodeURIComponent(keyName)}&select=url&limit=1`;
+    const rows = await requestJson('GET', endpoint, getSupabaseHeaders());
     return Array.isArray(rows) && rows.length > 0 ? rows[0].url : null;
+}
+
+async function acquireLock(lockKey) {
+    const endpoint = `${SUPABASE_URL}/rest/v1/alert_locks`;
+    try {
+        await requestJson('POST', endpoint, {
+            ...getSupabaseHeaders(),
+            Prefer: 'return=minimal'
+        }, { lock_key: lockKey });
+        return true;
+    } catch (err) {
+        // Jika sudah ada baris dengan lock_key yang sama (HTTP 409 conflict), berarti sudah terkirim
+        if (String(err.message).includes('HTTP 409')) {
+            return false;
+        }
+        throw err;
+    }
 }
 
 function kirimDiscord(url, payload) {
@@ -79,63 +107,96 @@ function kirimDiscord(url, payload) {
             });
         });
 
-        req.on('error', (err) => { reject(err); });
+        req.on('error', reject);
         req.write(data);
         req.end();
     });
 }
 
+function getWibParts(date = new Date()) {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+    }).formatToParts(date);
+
+    const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+    return {
+        dateStr: `${map.year}-${map.month}-${map.day}`,
+        hour: parseInt(map.hour, 10),
+        minute: parseInt(map.minute, 10),
+        timeStr: `${map.hour}:${map.minute}`
+    };
+}
+
+function matchScheduleWindow(hour, minute) {
+    const currentTotal = hour * 60 + minute;
+    // Rentang toleransi 5 menit setelah jam target (misal 20:30 - 20:34)
+    const schedules = [
+        { code: '2030', target: 20 * 60 + 30, window: 5 },
+        { code: '2050', target: 20 * 60 + 50, window: 5 },
+        { code: '0025', target: 0 * 60 + 25, window: 5 },
+        { code: '0100', target: 1 * 60 + 0, window: 5 }
+    ];
+
+    return schedules.find(s => currentTotal >= s.target && currentTotal < s.target + s.window) || null;
+}
+
 async function runAlert() {
-    const now = new Date();
-    const optionsTime = { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false };
-    const timeString = new Intl.DateTimeFormat('en-GB', optionsTime).format(now);
+    const { dateStr, hour, minute, timeStr } = getWibParts(new Date());
+    console.log(`Waktu server GitHub (WIB): ${dateStr} ${timeStr}`);
 
-    console.log(`Waktu server GitHub (WIB): ${timeString}`);
+    const matched = matchScheduleWindow(hour, minute);
+    if (!matched) {
+        console.log(`Tidak ada jadwal alert aktif pada pukul ${timeStr}.`);
+        return;
+    }
 
-    try {
-        if (timeString === "20:30") {
-            const webhookUrl = await getWebhookFromSupabase('alert');
-            await kirimDiscord(webhookUrl, {
-                username: "Bapak Pemarah",
-                content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota malam ini kita mulai (Pukul 21.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥`
-            });
-            console.log("Alert 20:30 berhasil dikirim.");
-        }
-        else if (timeString === "20:50") {
-            const webhookUrl = await getWebhookFromSupabase('alert');
-            await kirimDiscord(webhookUrl, {
-                username: "Bapak Tukang Data",
-                embeds: [{
-                    title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (20:50)",
-                    description: `Yuk persiapkan diri kalian, sebentar lagi jam 21.00 WIB kita mulai berRP malam ini.`,
-                    color: 16776960
-                }]
-            });
-            console.log("Alert 20:50 berhasil dikirim.");
-        }
-        else if (timeString === "00:25") {
-            const webhookUrl = await getWebhookFromSupabase('alert');
-            await kirimDiscord(webhookUrl, {
-                username: "Bapak Dante",
-                content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
-            });
-            console.log("Alert 00:25 berhasil dikirim.");
-        }
-        else if (timeString === "01:00") {
-            const webhookUrl = await getWebhookFromSupabase('alert');
-            await kirimDiscord(webhookUrl, {
-                username: "Ibuk Comel",
-                content: `# 🎉 **JADWAL RP KITA BERAKHIR** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya malam ini!\n# Jangan lupa istirahat ya!`
-            });
-            console.log("Alert 01:00 berhasil dikirim.");
-        }
-        else {
-            console.log(`Tidak ada jadwal alert pada pukul ${timeString}.`);
-        }
-    } catch (err) {
-        console.error("Terjadi kesalahan saat menjalankan alert bot:", err);
-        process.exitCode = 1;
+    const lockKey = `${dateStr}_${matched.code}`;
+    const canSend = await acquireLock(lockKey);
+    if (!canSend) {
+        console.log(`Alert ${matched.code} untuk tanggal ${dateStr} sudah dikirim sebelumnya (lock aktif).`);
+        return;
+    }
+
+    const webhookUrl = await getWebhookFromSupabase('alert');
+
+    if (matched.code === '2030') {
+        await kirimDiscord(webhookUrl, {
+            username: "Bapak Pemarah",
+            content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota malam ini kita mulai (Pukul 21.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥`
+        });
+        console.log("Alert 20:30 berhasil dikirim.");
+    } else if (matched.code === '2050') {
+        await kirimDiscord(webhookUrl, {
+            username: "Bapak Tukang Data",
+            embeds: [{
+                title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (20:50)",
+                description: `Yuk persiapkan diri kalian, sebentar lagi jam 21.00 WIB kita mulai berRP malam ini.`,
+                color: 16776960
+            }]
+        });
+        console.log("Alert 20:50 berhasil dikirim.");
+    } else if (matched.code === '0025') {
+        await kirimDiscord(webhookUrl, {
+            username: "Bapak Dante",
+            content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
+        });
+        console.log("Alert 00:25 berhasil dikirim.");
+    } else if (matched.code === '0100') {
+        await kirimDiscord(webhookUrl, {
+            username: "Ibuk Comel",
+            content: `# 🎉 **JADWAL RP KITA BERAKHIR** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya malam ini!\n# Jangan lupa istirahat ya!`
+        });
+        console.log("Alert 01:00 berhasil dikirim.");
     }
 }
 
-runAlert();
+runAlert().catch((err) => {
+    console.error("Terjadi kesalahan saat menjalankan alert bot:", err);
+    process.exitCode = 1;
+});
