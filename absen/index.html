@@ -162,7 +162,7 @@
         <div class="glass-card rounded-2xl p-6 text-center shadow-2xl mb-6 border border-red-500/30">
             <span class="text-uppercase text-gray-400 text-[10px] font-bold tracking-widest">Waktu Server Saat Ini (WIB)</span>
             <div id="clock" class="text-5xl font-black text-red-500 my-2 font-mono drop-shadow-[0_0_15px_rgba(239,68,68,0.4)]">00:00:00</div>
-            <span class="px-3 py-1 bg-red-950/60 border border-red-800/50 text-amber-400 text-xs font-bold rounded-full inline-block">Jadwal Alert: 19:30, 19:50, 20:10, 11:50, 12:00 WIB</span>
+            <span class="px-3 py-1 bg-red-950/60 border border-red-800/50 text-amber-400 text-xs font-bold rounded-full inline-block">Jadwal Alert: 19:30, 19:50, 20:10, 10:50, 11:00 WIB</span>
             <div class="text-[11px] text-gray-400 mt-2">🤖 Auto-Alert Aktif (Libur Hari Sabtu)</div>
         </div>
 
@@ -189,8 +189,8 @@
                 <button onclick="triggerAlert('1930')" class="px-3 py-1.5 bg-zinc-900 hover:bg-amber-600 hover:text-white border border-amber-500/40 text-amber-400 text-[11px] font-bold rounded-xl transition cursor-pointer">Test 19:30</button>
                 <button onclick="triggerAlert('1950')" class="px-3 py-1.5 bg-zinc-900 hover:bg-amber-600 hover:text-white border border-amber-500/40 text-amber-400 text-[11px] font-bold rounded-xl transition cursor-pointer">Test 19:50</button>
                 <button onclick="triggerAlert('2010')" class="px-3 py-1.5 bg-zinc-900 hover:bg-blue-600 hover:text-white border border-blue-500/40 text-blue-400 text-[11px] font-bold rounded-xl transition cursor-pointer">Test 20:10</button>
-                <button onclick="triggerAlert('1150')" class="px-3 py-1.5 bg-zinc-900 hover:bg-amber-600 hover:text-white border border-amber-500/40 text-amber-400 text-[11px] font-bold rounded-xl transition cursor-pointer">Test 11:50</button>
-                <button onclick="triggerAlert('1200')" class="px-3 py-1.5 bg-zinc-900 hover:bg-emerald-600 hover:text-white border border-emerald-500/40 text-emerald-400 text-[11px] font-bold rounded-xl transition cursor-pointer">Test 12:00</button>
+                <button onclick="triggerAlert('1050')" class="px-3 py-1.5 bg-zinc-900 hover:bg-amber-600 hover:text-white border border-amber-500/40 text-amber-400 text-[11px] font-bold rounded-xl transition cursor-pointer">Test 10:50</button>
+                <button onclick="triggerAlert('1100')" class="px-3 py-1.5 bg-zinc-900 hover:bg-emerald-600 hover:text-white border border-emerald-500/40 text-emerald-400 text-[11px] font-bold rounded-xl transition cursor-pointer">Test 11:00</button>
             </div>
         </div>
 
@@ -823,20 +823,20 @@
                     }]
                 });
                 showPopupAlert("Auto-Alert", "Test Alert 20:10 terkirim ke Discord!", "success");
-            } else if (jenis === '1150') {
+            } else if (jenis === '1050') {
                 const webhookUrl = await getWebhookUrl('alert');
                 await kirimDiscord(webhookUrl, {
                     username: "Bapak Dante",
-                    content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (11:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!\n${tagSemua}`
+                    content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (10:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!\n${tagSemua}`
                 });
-                showPopupAlert("Auto-Alert", "Test Alert 11:50 terkirim ke Discord!", "success");
-            } else if (jenis === '1200') {
+                showPopupAlert("Auto-Alert", "Test Alert 10:50 terkirim ke Discord!", "success");
+            } else if (jenis === '1100') {
                 const webhookUrl = await getWebhookUrl('alert');
                 await kirimDiscord(webhookUrl, {
                     username: "Ibuk Comel",
-                    content: `# 🎉 **JADWAL RP KITA BERAKHIR (12:00)** @everyone\nTerima kasih banyak kepada seluruh Teman-teman atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`
+                    content: `# 🎉 **JADWAL RP KITA BERAKHIR (11:00)** @everyone\nTerima kasih banyak kepada seluruh Teman-teman atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`
                 });
-                showPopupAlert("Auto-Alert", "Test Penutupan Shift (12:00) terkirim ke Discord!", "success");
+                showPopupAlert("Auto-Alert", "Test Penutupan Shift (11:00) terkirim ke Discord!", "success");
             }
         }
 
@@ -852,7 +852,7 @@
                 hour12: false
             }).format(now);
 
-            const targetTimes = ["19:30", "19:50", "20:10", "11:50", "12:00"];
+            const targetTimes = ["19:30", "19:50", "20:10", "10:50", "11:00"];
             if (!targetTimes.includes(timeString)) return;
 
             const lockKey = `${getTodayWIB()}_${timeString.replace(':', '')}`;
@@ -866,8 +866,8 @@
                 if (timeString === "19:30") triggerAlert('1930');
                 else if (timeString === "19:50") triggerAlert('1950');
                 else if (timeString === "20:10") triggerAlert('2010');
-                else if (timeString === "11:50") triggerAlert('1150');
-                else if (timeString === "12:00") triggerAlert('1200');
+                else if (timeString === "10:50") triggerAlert('1050');
+                else if (timeString === "11:00") triggerAlert('1100');
             }
         }, 10000);
     </script>
