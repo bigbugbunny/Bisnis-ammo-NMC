@@ -1,20 +1,28 @@
 const https = require('https');
 
-// URL Database Firebase Anda
-const FIREBASE_DB_URL = "https://nmc-management-default-rtdb.firebaseio.com";
+// Konfigurasi Supabase (ambil dari GitHub Actions Secrets / Environment)
+const SUPABASE_URL = process.env.SUPABASE_URL || "https://atibhgbpdxvjngqdiklg.supabase.co";
+const SUPABASE_KEY = process.env.SUPABASE_KEY || "";
 
-// Fungsi helper untuk mengambil data webhook dari Firebase Realtime Database via REST API
-function getWebhookFromFirebase(keyName) {
+function fetchJson(url, headers = {}) {
     return new Promise((resolve, reject) => {
-        const url = `${FIREBASE_DB_URL}/webhooks/${keyName}.json`;
-        
-        https.get(url, (res) => {
+        const urlObj = new URL(url);
+        const options = {
+            hostname: urlObj.hostname,
+            path: urlObj.pathname + urlObj.search,
+            method: 'GET',
+            headers: headers
+        };
+
+        https.get(options, (res) => {
             let data = '';
             res.on('data', (chunk) => { data += chunk; });
             res.on('end', () => {
+                if (res.statusCode && (res.statusCode < 200 || res.statusCode >= 300)) {
+                    return reject(new Error(`HTTP ${res.statusCode}: ${data}`));
+                }
                 try {
-                    const parsed = JSON.parse(data);
-                    resolve(parsed); // Mengembalikan URL webhook string
+                    resolve(JSON.parse(data));
                 } catch (err) {
                     reject(err);
                 }
@@ -23,6 +31,22 @@ function getWebhookFromFirebase(keyName) {
             reject(err);
         });
     });
+}
+
+// Mengambil URL webhook dari tabel app_webhooks di Supabase
+async function getWebhookFromSupabase(keyName) {
+    if (!SUPABASE_KEY) {
+        throw new Error("SUPABASE_KEY belum diatur di environment/secrets.");
+    }
+
+    const endpoint = `${SUPABASE_URL}/rest/v1/app_webhooks?key_name=eq.${encodeURIComponent(keyName)}&select=url&limit=1`;
+    const rows = await fetchJson(endpoint, {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json'
+    });
+
+    return Array.isArray(rows) && rows.length > 0 ? rows[0].url : null;
 }
 
 function kirimDiscord(url, payload) {
@@ -47,7 +71,12 @@ function kirimDiscord(url, payload) {
         const req = https.request(options, (res) => {
             let responseBody = '';
             res.on('data', (chunk) => { responseBody += chunk; });
-            res.on('end', () => { resolve(responseBody); });
+            res.on('end', () => {
+                if (res.statusCode && (res.statusCode < 200 || res.statusCode >= 300)) {
+                    return reject(new Error(`Discord webhook error HTTP ${res.statusCode}: ${responseBody}`));
+                }
+                resolve(responseBody);
+            });
         });
 
         req.on('error', (err) => { reject(err); });
@@ -65,29 +94,47 @@ async function runAlert() {
 
     try {
         if (timeString === "20:30") {
-            const webhookUrl = await getWebhookFromFirebase('alert'); // Mengambil node webhooks/alert dari Firebase
-            await kirimDiscord(webhookUrl, { username: "Bapak Pemarah", content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota malam ini kita mulai (Pukul 21.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥` });
+            const webhookUrl = await getWebhookFromSupabase('alert');
+            await kirimDiscord(webhookUrl, {
+                username: "Bapak Pemarah",
+                content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota malam ini kita mulai (Pukul 21.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥`
+            });
             console.log("Alert 20:30 berhasil dikirim.");
-        } 
+        }
         else if (timeString === "20:50") {
-            const webhookUrl = await getWebhookFromFirebase('alert');
-            await kirimDiscord(webhookUrl, { username: "Bapak Tukang Data", embeds: [{ title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (20:50)", description: `Yuk persiapkan diri kalian, sebentar lagi jam 21.00 WIB kita mulai berRP malam ini.`, color: 16776960 }] });
+            const webhookUrl = await getWebhookFromSupabase('alert');
+            await kirimDiscord(webhookUrl, {
+                username: "Bapak Tukang Data",
+                embeds: [{
+                    title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (20:50)",
+                    description: `Yuk persiapkan diri kalian, sebentar lagi jam 21.00 WIB kita mulai berRP malam ini.`,
+                    color: 16776960
+                }]
+            });
             console.log("Alert 20:50 berhasil dikirim.");
         }
         else if (timeString === "00:25") {
-            const webhookUrl = await getWebhookFromFirebase('alert');
-            await kirimDiscord(webhookUrl, { username: "Bapak Dante", content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!` });
+            const webhookUrl = await getWebhookFromSupabase('alert');
+            await kirimDiscord(webhookUrl, {
+                username: "Bapak Dante",
+                content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
+            });
             console.log("Alert 00:25 berhasil dikirim.");
         }
         else if (timeString === "01:00") {
-            const webhookUrl = await getWebhookFromFirebase('alert');
-            await kirimDiscord(webhookUrl, { username: "Ibuk Comel", content: `# 🎉 **JADWAL RP KITA BERAKHIR** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya malam ini!\n# Jangan lupa istirahat ya!` });
+            const webhookUrl = await getWebhookFromSupabase('alert');
+            await kirimDiscord(webhookUrl, {
+                username: "Ibuk Comel",
+                content: `# 🎉 **JADWAL RP KITA BERAKHIR** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya malam ini!\n# Jangan lupa istirahat ya!`
+            });
             console.log("Alert 01:00 berhasil dikirim.");
-        } else {
+        }
+        else {
             console.log(`Tidak ada jadwal alert pada pukul ${timeString}.`);
         }
     } catch (err) {
-        console.error("Terjadi kesalahan saat mengambil webhook dari Firebase:", err);
+        console.error("Terjadi kesalahan saat menjalankan alert bot:", err);
+        process.exitCode = 1;
     }
 }
 
