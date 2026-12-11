@@ -116,6 +116,7 @@ function kirimDiscord(url, payload) {
 function getWibParts(date = new Date()) {
     const parts = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Jakarta',
+        weekday: 'short',
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
@@ -126,6 +127,7 @@ function getWibParts(date = new Date()) {
 
     const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
     return {
+        weekday: map.weekday,
         dateStr: `${map.year}-${map.month}-${map.day}`,
         hour: parseInt(map.hour, 10),
         minute: parseInt(map.minute, 10),
@@ -135,20 +137,26 @@ function getWibParts(date = new Date()) {
 
 function matchScheduleWindow(hour, minute) {
     const currentTotal = hour * 60 + minute;
-    // Rentang toleransi 5 menit setelah jam target (misal 20:30 - 20:34)
+    // Rentang toleransi 5 menit setelah jam target (misal 19:30 - 19:34)
     const schedules = [
-        { code: '2030', target: 20 * 60 + 30, window: 5 },
-        { code: '2050', target: 20 * 60 + 50, window: 5 },
-        { code: '0025', target: 0 * 60 + 25, window: 5 },
-        { code: '0100', target: 1 * 60 + 0, window: 5 }
+        { code: '1930', target: 19 * 60 + 30, window: 5 },
+        { code: '1950', target: 19 * 60 + 50, window: 5 },
+        { code: '2010', target: 20 * 60 + 10, window: 5 },
+        { code: '1150', target: 11 * 60 + 50, window: 5 },
+        { code: '1200', target: 12 * 60 + 0,  window: 5 }
     ];
 
     return schedules.find(s => currentTotal >= s.target && currentTotal < s.target + s.window) || null;
 }
 
 async function runAlert() {
-    const { dateStr, hour, minute, timeStr } = getWibParts(new Date());
-    console.log(`Waktu server GitHub (WIB): ${dateStr} ${timeStr}`);
+    const { weekday, dateStr, hour, minute, timeStr } = getWibParts(new Date());
+    console.log(`Waktu server GitHub (WIB): ${weekday}, ${dateStr} ${timeStr}`);
+
+    if (weekday === 'Sat') {
+        console.log("Hari Sabtu — tidak ada pengiriman alert.");
+        return;
+    }
 
     const matched = matchScheduleWindow(hour, minute);
     if (!matched) {
@@ -165,34 +173,44 @@ async function runAlert() {
 
     const webhookUrl = await getWebhookFromSupabase('alert');
 
-    if (matched.code === '2030') {
+    if (matched.code === '1930') {
         await kirimDiscord(webhookUrl, {
             username: "Bapak Pemarah",
-            content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota malam ini kita mulai (Pukul 21.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥`
+            content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota kita mulai (Pukul 20.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥`
         });
-        console.log("Alert 20:30 berhasil dikirim.");
-    } else if (matched.code === '2050') {
+        console.log("Alert 19:30 berhasil dikirim.");
+    } else if (matched.code === '1950') {
         await kirimDiscord(webhookUrl, {
             username: "Bapak Tukang Data",
             embeds: [{
-                title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (20:50)",
-                description: `Yuk persiapkan diri kalian, sebentar lagi jam 21.00 WIB kita mulai berRP malam ini.`,
+                title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (19:50)",
+                description: `Yuk persiapkan diri kalian, sebentar lagi jam 20.00 WIB kita mulai berRP.`,
                 color: 16776960
             }]
         });
-        console.log("Alert 20:50 berhasil dikirim.");
-    } else if (matched.code === '0025') {
+        console.log("Alert 19:50 berhasil dikirim.");
+    } else if (matched.code === '2010') {
+        await kirimDiscord(webhookUrl, {
+            username: "Triad Handler Bot",
+            embeds: [{
+                title: "📌 PENGINGATAN SHIFT AKTIF (20:10)",
+                description: `Shift sudah berjalan 10 menit. Pastikan yang sudah masuk kota segera melakukan Clock-In.`,
+                color: 3447003
+            }]
+        });
+        console.log("Alert 20:10 berhasil dikirim.");
+    } else if (matched.code === '1150') {
         await kirimDiscord(webhookUrl, {
             username: "Bapak Dante",
-            content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
+            content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (11:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
         });
-        console.log("Alert 00:25 berhasil dikirim.");
-    } else if (matched.code === '0100') {
+        console.log("Alert 11:50 berhasil dikirim.");
+    } else if (matched.code === '1200') {
         await kirimDiscord(webhookUrl, {
             username: "Ibuk Comel",
-            content: `# 🎉 **JADWAL RP KITA BERAKHIR** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya malam ini!\n# Jangan lupa istirahat ya!`
+            content: `# 🎉 **JADWAL RP KITA BERAKHIR (12:00)** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`
         });
-        console.log("Alert 01:00 berhasil dikirim.");
+        console.log("Alert 12:00 berhasil dikirim.");
     }
 }
 
