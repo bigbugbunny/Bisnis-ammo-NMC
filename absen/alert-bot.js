@@ -142,8 +142,8 @@ function matchScheduleWindow(hour, minute) {
         { code: '1930', target: 19 * 60 + 30, window: 5 },
         { code: '1950', target: 19 * 60 + 50, window: 5 },
         { code: '2010', target: 20 * 60 + 10, window: 5 },
-        { code: '1150', target: 11 * 60 + 50, window: 5 },
-        { code: '1200', target: 12 * 60 + 0,  window: 5 }
+        { code: '1050', target: 10 * 60 + 50, window: 5 },
+        { code: '1100', target: 11 * 60 + 0,  window: 5 }
     ];
 
     return schedules.find(s => currentTotal >= s.target && currentTotal < s.target + s.window) || null;
@@ -199,18 +199,18 @@ async function runAlert() {
             }]
         });
         console.log("Alert 20:10 berhasil dikirim.");
-    } else if (matched.code === '1150') {
+    } else if (matched.code === '1050') {
         await kirimDiscord(webhookUrl, {
             username: "Bapak Dante",
-            content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (11:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
+            content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (10:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
         });
-        console.log("Alert 11:50 berhasil dikirim.");
-    } else if (matched.code === '1200') {
+        console.log("Alert 10:50 berhasil dikirim.");
+    } else if (matched.code === '1100') {
         await kirimDiscord(webhookUrl, {
             username: "Ibuk Comel",
-            content: `# 🎉 **JADWAL RP KITA BERAKHIR (12:00)** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`
+            content: `# 🎉 **JADWAL RP KITA BERAKHIR (11:00)** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`
         });
-        console.log("Alert 12:00 berhasil dikirim.");
+        console.log("Alert 11:00 berhasil dikirim.");
     }
 }
 
