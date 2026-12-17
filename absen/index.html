@@ -329,12 +329,15 @@
         const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         const MAX_LIBUR_BULANAN = 4;
+        const JAM_AKHIR_SHIFT_WIB = "23:00"; // Format HH:MM (WIB) - Clock-Out hanya terbuka saat >= jam ini
 
         let daftarAnggota = [];
         let loggedInUser = null;
         let riwayatAktivitasLoaded = [];
         let daftarSudahAbsen = [];
         let lastKnownMonthPrefix = getCurrentMonthPrefixWIB();
+        let latestTodayRecord = null;
+        let isProcessingAction = false;
 
         function getTodayWIB() {
             return new Intl.DateTimeFormat('en-CA', {
@@ -375,11 +378,19 @@
             }).format(new Date()).replace(/\./g, ':');
         }
 
-        function getWeekdayWIB() {
-            return new Intl.DateTimeFormat('en-GB', {
+        function getCurrentHHMMWIB() {
+            const parts = new Intl.DateTimeFormat('en-GB', {
                 timeZone: 'Asia/Jakarta',
-                weekday: 'short'
-            }).format(new Date());
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).formatToParts(new Date());
+            const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+            return `${map.hour}:${map.minute}`;
+        }
+
+        function isShiftEndedWIB() {
+            return getCurrentHHMMWIB() >= JAM_AKHIR_SHIFT_WIB;
         }
 
         function isLeaveStatus(statusText) {
@@ -390,6 +401,108 @@
             const st = String(statusText || '').toUpperCase();
             return st.includes('CLOCK-IN') || st.includes('HADIR');
         }
+
+        function showPopupAlert(title, message, type = "info") {
+            const modal = document.getElementById("popupAlertModal");
+            const titleEl = document.getElementById("popupAlertTitle");
+            const msgEl = document.getElementById("popupAlertMessage");
+            const iconWrapper = document.getElementById("popupAlertIconWrapper");
+            const iconEl = document.getElementById("popupAlertIcon");
+
+            titleEl.innerText = title;
+            msgEl.innerText = message;
+
+            if (type === "success") {
+                iconWrapper.className = "w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl shadow-lg bg-emerald-950/90 border border-emerald-500/60 text-emerald-400";
+                iconEl.className = "fa-solid fa-circle-check";
+            } else if (type === "error") {
+                iconWrapper.className = "w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl shadow-lg bg-red-950/90 border border-red-500/60 text-red-400";
+                iconEl.className = "fa-solid fa-triangle-exclamation";
+            } else {
+                iconWrapper.className = "w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl shadow-lg bg-amber-950/90 border border-amber-500/60 text-amber-400";
+                iconEl.className = "fa-solid fa-bell";
+            }
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closePopupAlert() {
+            const modal = document.getElementById("popupAlertModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function setClockButtonLock(btn, isLocked, lockedText, unlockedText) {
+            if (!btn) return;
+            btn.disabled = isLocked;
+            if (isLocked) {
+                btn.classList.add("opacity-50", "cursor-not-allowed");
+                if (lockedText) btn.innerHTML = lockedText;
+            } else {
+                btn.classList.remove("opacity-50", "cursor-not-allowed");
+                if (unlockedText) btn.innerHTML = unlockedText;
+            }
+        }
+
+        function syncClockButtonsState(latestRecord = latestTodayRecord) {
+            const btnIn = document.getElementById("btnClockIn");
+            const btnOut = document.getElementById("btnClockOut");
+
+            const unlockedInHtml = `<i class="fa-solid fa-right-to-bracket mr-1"></i> CLOCK-IN`;
+            const unlockedOutHtml = `<i class="fa-solid fa-right-from-bracket mr-1"></i> CLOCK-OUT`;
+
+            if (!latestRecord) {
+                setClockButtonLock(btnIn, false, null, unlockedInHtml);
+                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> BELUM CLOCK-IN`, unlockedOutHtml);
+                return;
+            }
+
+            const st = String(latestRecord.status || "").toUpperCase();
+
+            if (st.includes("IN") || st.includes("HADIR")) {
+                // Sudah Clock-In hari ini: tombol Clock-In terkunci
+                setClockButtonLock(btnIn, true, `<i class="fa-solid fa-lock mr-1"></i> SUDAH CLOCK-IN`, unlockedInHtml);
+
+                // Tombol Clock-Out hanya terbuka jika jam shift sudah berakhir
+                if (isShiftEndedWIB()) {
+                    setClockButtonLock(btnOut, false, null, unlockedOutHtml);
+                } else {
+                    setClockButtonLock(
+                        btnOut,
+                        true,
+                        `<i class="fa-solid fa-lock mr-1"></i> BUKA ${JAM_AKHIR_SHIFT_WIB} WIB`,
+                        unlockedOutHtml
+                    );
+                }
+            } else if (st.includes("OUT")) {
+                setClockButtonLock(btnIn, true, `<i class="fa-solid fa-lock mr-1"></i> SHIFT SELESAI`, unlockedInHtml);
+                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> SUDAH CLOCK-OUT`, unlockedOutHtml);
+            } else {
+                setClockButtonLock(btnIn, true, `<i class="fa-solid fa-lock mr-1"></i> STATUS LIBUR`, unlockedInHtml);
+                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> STATUS LIBUR`, unlockedOutHtml);
+            }
+        }
+
+        function updateClock() {
+            const nowStr = getTimeWIB();
+            const clockEl = document.getElementById("clock");
+            if (clockEl) clockEl.innerText = nowStr;
+
+            const currentMonth = getCurrentMonthPrefixWIB();
+            if (currentMonth !== lastKnownMonthPrefix) {
+                lastKnownMonthPrefix = currentMonth;
+                loadRekapDataByFilter();
+            }
+
+            // Sinkronisasi status tombol setiap detik (terutama saat jam melewati JAM_AKHIR_SHIFT_WIB)
+            if (loggedInUser) {
+                syncClockButtonsState(latestTodayRecord);
+            }
+        }
+
+        setInterval(updateClock, 1000);
+        updateClock();
 
         async function getWebhookUrl(keyName) {
             try {
@@ -427,10 +540,6 @@
             } catch (error) {
                 console.error("Gagal mengambil data anggota:", error);
             }
-        }
-
-        async function loadRiwayatAbsenFromDB() {
-            await loadRekapDataByFilter();
         }
 
         async function loadRekapDataByFilter() {
@@ -533,7 +642,7 @@
             document.getElementById('filterMonth').value = String(currentMonth);
 
             await loadDaftarAnggotaFromDB();
-            await loadRiwayatAbsenFromDB();
+            await loadRekapDataByFilter();
         });
 
         function applyUserSession(user) {
@@ -574,6 +683,7 @@
                 const statusText = document.getElementById("userRealtimeStatus");
                 const metaInfo = document.getElementById("statusMetaInfo");
                 const latestRecord = data && data.length > 0 ? data[0] : null;
+                latestTodayRecord = latestRecord;
 
                 if (latestRecord) {
                     const st = String(latestRecord.status).toUpperCase();
@@ -595,151 +705,45 @@
                     }
                 } else {
                     iconBox.className = "w-12 h-12 rounded-xl bg-amber-950/90 border border-amber-500/60 flex items-center justify-center text-xl text-amber-400 shrink-0 shadow-[0_0_15px_rgba(245,158,11,0.4)] transition-all duration-500 transform hover:scale-110";
-                    iconBox.innerHTML = `<i class="fa-solid fa-clock animate-spin" style="animation-duration: 6s;"></i>`;
+                    iconBox.innerHTML = `<i class="fa-solid fa-clock animate-spin"></i>`;
                     statusText.innerText = "BELUM CLOCK-IN HARI INI";
-                    metaInfo.innerText = "Silakan lakukan Clock-In sebelum shift dimulai.";
+                    metaInfo.innerText = `Tanggal: ${tglHariIni}`;
                 }
+
+                syncClockButtonsState(latestTodayRecord);
             } catch (err) {
                 console.error("Gagal memuat status real-time:", err);
-            }
-        }
-
-        async function updateMonthlyStatsAndLeaveLock() {
-            if (!loggedInUser || !loggedInUser.steam_hex) {
-                return { isLocked: false, leaveCount: 0, attendanceDays: 0 };
-            }
-
-            const bulanAktif = getCurrentMonthPrefixWIB();
-            const startOfMonth = `${bulanAktif}-01`;
-            const [yr, mo] = bulanAktif.split('-').map(Number);
-            const lastDay = new Date(yr, mo, 0).getDate();
-            const endOfMonth = `${bulanAktif}-${String(lastDay).padStart(2, '0')}`;
-
-            const countEl = document.getElementById("monthlyAttendanceCount");
-            const periodEl = document.getElementById("monthlyPeriodLabel");
-            const quotaEl = document.getElementById("monthlyLeaveQuota");
-            const lockNoteEl = document.getElementById("monthlyLeaveLockNote");
-            const btnHariIni = document.getElementById("btnLiburHariIni");
-            const btnBesok = document.getElementById("btnLiburBesok");
-
-            if (periodEl) {
-                periodEl.innerText = `Periode: ${bulanAktif} (WIB)`;
-            }
-
-            try {
-                const { data, error } = await db
-                    .from('attendance')
-                    .select('tanggal, status')
-                    .eq('steam_hex', loggedInUser.steam_hex)
-                    .gte('tanggal', startOfMonth)
-                    .lte('tanggal', endOfMonth);
-
-                if (error) throw error;
-
-                const rows = data || [];
-                const uniqueAttendanceDates = new Set();
-                let leaveCount = 0;
-
-                for (const row of rows) {
-                    if (isLeaveStatus(row.status)) {
-                        leaveCount += 1;
-                    } else if (isAttendanceStatus(row.status) && row.tanggal) {
-                        uniqueAttendanceDates.add(String(row.tanggal).slice(0, 10));
-                    }
-                }
-
-                const isLocked = leaveCount >= MAX_LIBUR_BULANAN;
-                const sisaLibur = Math.max(0, MAX_LIBUR_BULANAN - leaveCount);
-
-                if (countEl) {
-                    countEl.innerText = `${uniqueAttendanceDates.size} Hari`;
-                }
-
-                if (quotaEl) {
-                    quotaEl.innerText = `${leaveCount} / ${MAX_LIBUR_BULANAN} Terpakai`;
-                    quotaEl.className = `text-2xl font-black mt-1 ${isLocked ? 'text-red-500' : 'text-amber-400'}`;
-                }
-
-                if (lockNoteEl) {
-                    lockNoteEl.innerText = isLocked
-                        ? "Fitur libur dikunci — jatah bulan ini sudah habis"
-                        : `Sisa: ${sisaLibur}x libur bulan ini`;
-                }
-
-                [btnHariIni, btnBesok].forEach(btn => {
-                    if (!btn) return;
-                    btn.disabled = isLocked;
-                    if (isLocked) {
-                        btn.classList.add("opacity-50", "cursor-not-allowed");
-                    } else {
-                        btn.classList.remove("opacity-50", "cursor-not-allowed");
-                    }
-                });
-
-                return { isLocked, leaveCount, attendanceDays: uniqueAttendanceDates.size };
-            } catch (err) {
-                console.error("Gagal menghitung rekap bulanan:", err);
-                return { isLocked: false, leaveCount: 0, attendanceDays: 0 };
-            }
-        }
-
-        function showPopupAlert(title, message, type = 'success') {
-            const modal = document.getElementById("popupAlertModal");
-            const titleEl = document.getElementById("popupAlertTitle");
-            const msgEl = document.getElementById("popupAlertMessage");
-            const iconEl = document.getElementById("popupAlertIcon");
-            const iconWrapper = document.getElementById("popupAlertIconWrapper");
-
-            titleEl.innerText = title;
-            msgEl.innerText = message;
-
-            iconWrapper.className = "w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl shadow-lg " + 
-                (type === 'success' ? "bg-emerald-950/80 text-emerald-400 border border-emerald-600/50" : "bg-red-950/80 text-red-400 border border-red-600/50");
-            
-            iconEl.className = type === 'success' ? "fa-solid fa-circle-check" : "fa-solid fa-triangle-exclamation";
-
-            modal.classList.remove("hidden");
-            modal.classList.add("flex");
-        }
-
-        function closePopupAlert() {
-            const modal = document.getElementById("popupAlertModal");
-            modal.classList.add("hidden");
-            modal.classList.remove("flex");
-        }
-
-        setInterval(async () => {
-            document.getElementById('clock').textContent = getTimeWIB();
-            const currentMonthPrefix = getCurrentMonthPrefixWIB();
-            if (currentMonthPrefix !== lastKnownMonthPrefix) {
-                lastKnownMonthPrefix = currentMonthPrefix;
-                await loadRekapDataByFilter();
-                await updateMonthlyStatsAndLeaveLock();
-            }
-        }, 1000);
-
-        async function kirimDiscord(url, payload) {
-            if (!url) return;
-            try {
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (!response.ok) {
-                    console.error("Gagal mengirim webhook, status:", response.status);
-                }
-            } catch (err) {
-                console.error("Kesalahan jaringan saat mengirim webhook:", err);
+                syncClockButtonsState(latestTodayRecord);
             }
         }
 
         async function doClockIn() {
-            if (!loggedInUser) return;
-            const waktu = getTimeWIB();
+            if (!loggedInUser || isProcessingAction) return;
+
             const tglHariIni = getTodayWIB();
+            const waktu = getTimeWIB();
+
+            isProcessingAction = true;
+            setClockButtonLock(document.getElementById("btnClockIn"), true);
+            setClockButtonLock(document.getElementById("btnClockOut"), true);
 
             try {
+                // Cegah Clock-In ganda pada hari yang sama
+                const { data: existingRows, error: checkErr } = await db
+                    .from('attendance')
+                    .select('id, status, waktu')
+                    .eq('steam_hex', loggedInUser.steam_hex)
+                    .eq('tanggal', tglHariIni)
+                    .order('created_at', { ascending: false });
+
+                if (checkErr) throw checkErr;
+
+                const alreadyClockedIn = (existingRows || []).some(r => isAttendanceStatus(r.status));
+                if (alreadyClockedIn) {
+                    showPopupAlert("Sudah Clock-In", "Anda sudah melakukan Clock-In pada hari ini. Tombol Clock-In dikunci.", "error");
+                    return;
+                }
+
                 const { error } = await db.from('attendance').insert([{
                     member_id: loggedInUser.id,
                     discord_id: loggedInUser.discord_id,
@@ -754,18 +758,39 @@
                 if (error) throw error;
 
                 await loadRekapDataByFilter();
-                await updateMonthlyStatsAndLeaveLock();
-                showPopupAlert("Clock-In Berhasil", `Kehadiran Anda pada ${tglHariIni} pukul ${waktu} WIB telah tercatat.`, "success");
+                showPopupAlert(
+                    "Clock-In Berhasil",
+                    `Kehadiran Anda pada ${tglHariIni} pukul ${waktu} WIB tercatat. Tombol Clock-In dikunci dan Clock-Out baru terbuka setelah ${JAM_AKHIR_SHIFT_WIB} WIB.`,
+                    "success"
+                );
             } catch (err) {
-                console.error("Gagal melakukan Clock-In:", err);
+                console.error("Gagal Clock-In:", err);
                 showPopupAlert("Gagal Clock-In", "Terjadi kesalahan saat menyimpan data Clock-In.", "error");
+            } finally {
+                isProcessingAction = false;
+                syncClockButtonsState(latestTodayRecord);
             }
         }
 
         async function doClockOut() {
-            if (!loggedInUser) return;
-            const waktu = getTimeWIB();
+            if (!loggedInUser || isProcessingAction) return;
+
+            if (!isShiftEndedWIB()) {
+                showPopupAlert(
+                    "Belum Waktunya Clock-Out",
+                    `Tombol Clock-Out hanya bisa dibuka setelah jam shift berakhir (${JAM_AKHIR_SHIFT_WIB} WIB).`,
+                    "error"
+                );
+                syncClockButtonsState(latestTodayRecord);
+                return;
+            }
+
             const tglHariIni = getTodayWIB();
+            const waktu = getTimeWIB();
+
+            isProcessingAction = true;
+            setClockButtonLock(document.getElementById("btnClockIn"), true);
+            setClockButtonLock(document.getElementById("btnClockOut"), true);
 
             try {
                 const { error } = await db.from('attendance').insert([{
@@ -782,62 +807,122 @@
                 if (error) throw error;
 
                 await loadRekapDataByFilter();
-                await updateMonthlyStatsAndLeaveLock();
                 showPopupAlert("Clock-Out Berhasil", `Clock-Out Anda pada ${tglHariIni} pukul ${waktu} WIB telah tercatat.`, "success");
             } catch (err) {
-                console.error("Gagal melakukan Clock-Out:", err);
+                console.error("Gagal Clock-Out:", err);
                 showPopupAlert("Gagal Clock-Out", "Terjadi kesalahan saat menyimpan data Clock-Out.", "error");
+            } finally {
+                isProcessingAction = false;
+                syncClockButtonsState(latestTodayRecord);
             }
         }
 
-        async function simpanLibur(tanggalTarget, labelStatus) {
-            if (!loggedInUser) return;
+        async function ambilLiburUntukTanggal(targetTanggal, labelWaktu) {
+            if (!loggedInUser || isProcessingAction) return;
 
-            const stats = await updateMonthlyStatsAndLeaveLock();
-            if (stats.isLocked) {
-                showPopupAlert(
-                    "Jatah Libur Habis",
-                    `Jatah libur Anda pada bulan ${getCurrentMonthPrefixWIB()} sudah mencapai ${MAX_LIBUR_BULANAN}/${MAX_LIBUR_BULANAN}. Fitur libur dikunci hingga bulan berikutnya.`,
-                    "error"
-                );
-                return;
-            }
-
-            const waktu = getTimeWIB();
-
+            isProcessingAction = true;
             try {
-                const { error } = await db.from('attendance').insert([{
+                const monthPrefix = targetTanggal.slice(0, 7);
+                const { data: monthRows, error: fetchErr } = await db
+                    .from('attendance')
+                    .select('tanggal, status')
+                    .eq('steam_hex', loggedInUser.steam_hex)
+                    .gte('tanggal', `${monthPrefix}-01`)
+                    .lte('tanggal', `${monthPrefix}-31`);
+
+                if (fetchErr) throw fetchErr;
+
+                const leaveDates = new Set(
+                    (monthRows || [])
+                        .filter(r => isLeaveStatus(r.status))
+                        .map(r => r.tanggal)
+                );
+
+                if (leaveDates.has(targetTanggal)) {
+                    showPopupAlert("Sudah Libur", `Anda sudah mengambil jatah libur untuk ${labelWaktu} (${targetTanggal}).`, "error");
+                    return;
+                }
+
+                if (leaveDates.size >= MAX_LIBUR_BULANAN) {
+                    showPopupAlert("Kuota Libur Habis", `Jatah libur bulanan Anda sudah mencapai batas maksimal (${MAX_LIBUR_BULANAN}x/bulan).`, "error");
+                    return;
+                }
+
+                const waktu = getTimeWIB();
+                const { error: insertErr } = await db.from('attendance').insert([{
                     member_id: loggedInUser.id,
                     discord_id: loggedInUser.discord_id,
                     nama_ic: loggedInUser.nama_ic,
                     nama_discord: loggedInUser.nama_discord,
                     steam_hex: loggedInUser.steam_hex,
-                    status: labelStatus,
-                    tanggal: tanggalTarget,
+                    status: "Libur Kontrak",
+                    tanggal: targetTanggal,
                     waktu: waktu
                 }]);
 
-                if (error) throw error;
+                if (insertErr) throw insertErr;
 
                 await loadRekapDataByFilter();
-                await updateMonthlyStatsAndLeaveLock();
-                showPopupAlert("Libur Tercatat", `${labelStatus} untuk tanggal ${tanggalTarget} berhasil disimpan.`, "success");
+                showPopupAlert("Libur Tercatat", `Jatah libur untuk ${labelWaktu} (${targetTanggal}) berhasil dicatat.`, "success");
             } catch (err) {
-                console.error("Gagal menyimpan data libur:", err);
-                showPopupAlert("Gagal Menyimpan Libur", "Terjadi kesalahan saat menyimpan data libur.", "error");
+                console.error("Gagal mengambil libur:", err);
+                showPopupAlert("Gagal Ambil Libur", "Terjadi kesalahan saat memproses pengajuan libur.", "error");
+            } finally {
+                isProcessingAction = false;
             }
         }
 
         async function ambilLiburInstan() {
-            await simpanLibur(getTodayWIB(), "Libur");
+            await ambilLiburUntukTanggal(getTodayWIB(), "hari ini");
         }
 
         async function ambilLiburBesok() {
-            await simpanLibur(getTomorrowWIB(), "Libur Besok");
+            await ambilLiburUntukTanggal(getTomorrowWIB(), "besok");
         }
 
-        function filterRekap() {
-            updateTabelRekap();
+        async function updateMonthlyStatsAndLeaveLock() {
+            const monthPrefix = getCurrentMonthPrefixWIB();
+            const periodEl = document.getElementById("monthlyPeriodLabel");
+            const attCountEl = document.getElementById("monthlyAttendanceCount");
+            const leaveQuotaEl = document.getElementById("monthlyLeaveQuota");
+            const leaveNoteEl = document.getElementById("monthlyLeaveLockNote");
+
+            if (periodEl) periodEl.innerText = `Periode: ${monthPrefix} (WIB)`;
+
+            if (!loggedInUser) {
+                if (attCountEl) attCountEl.innerText = "0 Hari";
+                if (leaveQuotaEl) leaveQuotaEl.innerText = `0 / ${MAX_LIBUR_BULANAN} Terpakai`;
+                if (leaveNoteEl) leaveNoteEl.innerText = `Sisa: ${MAX_LIBUR_BULANAN}x libur bulan ini`;
+                return;
+            }
+
+            try {
+                const { data, error } = await db
+                    .from('attendance')
+                    .select('tanggal, status')
+                    .eq('steam_hex', loggedInUser.steam_hex)
+                    .gte('tanggal', `${monthPrefix}-01`)
+                    .lte('tanggal', `${monthPrefix}-31`);
+
+                if (error) throw error;
+
+                const attendedDays = new Set();
+                const leaveDays = new Set();
+
+                (data || []).forEach(row => {
+                    if (isAttendanceStatus(row.status)) attendedDays.add(row.tanggal);
+                    if (isLeaveStatus(row.status)) leaveDays.add(row.tanggal);
+                });
+
+                const usedLeave = leaveDays.size;
+                const remainingLeave = Math.max(0, MAX_LIBUR_BULANAN - usedLeave);
+
+                if (attCountEl) attCountEl.innerText = `${attendedDays.size} Hari`;
+                if (leaveQuotaEl) leaveQuotaEl.innerText = `${usedLeave} / ${MAX_LIBUR_BULANAN} Terpakai`;
+                if (leaveNoteEl) leaveNoteEl.innerText = `Sisa: ${remainingLeave}x libur bulan ini`;
+            } catch (err) {
+                console.error("Gagal menghitung statistik bulanan:", err);
+            }
         }
 
         function updateTabelRekap() {
@@ -846,13 +931,8 @@
 
             const filtered = riwayatAktivitasLoaded.filter(item => {
                 if (!keyword) return true;
-                return (
-                    String(item.tanggal || "").toLowerCase().includes(keyword) ||
-                    String(item.waktu || "").toLowerCase().includes(keyword) ||
-                    String(item.nama || "").toLowerCase().includes(keyword) ||
-                    String(item.steamHex || "").toLowerCase().includes(keyword) ||
-                    String(item.status || "").toLowerCase().includes(keyword)
-                );
+                const combined = `${item.tanggal || ""} ${item.waktu || ""} ${item.nama || ""} ${item.steamHex || ""} ${item.status || ""}`.toLowerCase();
+                return combined.includes(keyword);
             });
 
             if (!filtered.length) {
@@ -863,75 +943,58 @@
             tbody.innerHTML = filtered.map(row => {
                 const stUpper = String(row.status || "").toUpperCase();
                 let badgeClass = "bg-zinc-800 text-gray-300 border-zinc-700";
-                if (stUpper.includes("LIBUR")) {
-                    badgeClass = "bg-amber-950/80 text-amber-400 border-amber-700/50";
-                } else if (stUpper.includes("IN") || stUpper.includes("HADIR")) {
-                    badgeClass = "bg-emerald-950/80 text-emerald-400 border-emerald-700/50";
+                if (stUpper.includes("IN") || stUpper.includes("HADIR")) {
+                    badgeClass = "bg-emerald-950/80 text-emerald-400 border-emerald-700/60";
                 } else if (stUpper.includes("OUT")) {
-                    badgeClass = "bg-red-950/80 text-red-400 border-red-700/50";
+                    badgeClass = "bg-red-950/80 text-red-400 border-red-700/60";
+                } else if (stUpper.includes("LIBUR")) {
+                    badgeClass = "bg-amber-950/80 text-amber-400 border-amber-700/60";
                 }
 
                 return `
-                    <tr class="border-b border-zinc-900/80 hover:bg-zinc-900/40">
+                    <tr class="border-b border-zinc-800/70 hover:bg-zinc-900/50 transition">
                         <td class="p-3 font-mono text-[11px] text-gray-300">${row.tanggal || "-"} <span class="text-gray-500">${row.waktu || ""}</span></td>
                         <td class="p-3 font-semibold text-white">${row.nama || "-"}</td>
                         <td class="p-3 font-mono text-[11px] text-gray-400">${row.steamHex || "-"}</td>
                         <td class="p-3">
-                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${badgeClass}">${row.status || "-"}</span>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border inline-block ${badgeClass}">
+                                ${row.status || "-"}
+                            </span>
                         </td>
                     </tr>
                 `;
             }).join("");
         }
 
+        function filterRekap() {
+            updateTabelRekap();
+        }
+
         async function triggerAlert(code) {
-            if (getWeekdayWIB() === 'Sat') {
-                showPopupAlert("Libur Sabtu", "Hari Sabtu tidak ada pengiriman alert.", "error");
-                return;
-            }
-
-            const webhookUrl = await getWebhookUrl('alert');
+            const webhookUrl = await getWebhookUrl(`alert_${code}`);
             if (!webhookUrl) {
-                showPopupAlert("Webhook Kosong", "URL webhook 'alert' tidak ditemukan di tabel app_webhooks.", "error");
+                showPopupAlert("Webhook Tidak Ditemukan", `Konfigurasi webhook untuk alert_${code} belum tersedia di database.`, "error");
                 return;
             }
 
-            const payloads = {
-                '1930': {
-                    username: "Bapak Pemarah",
-                    content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota kita mulai (Pukul 20.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥`
-                },
-                '1950': {
-                    username: "Bapak Tukang Data",
-                    embeds: [{
-                        title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (19:50)",
-                        description: "Yuk persiapkan diri kalian, sebentar lagi jam 20.00 WIB kita mulai berRP.",
-                        color: 16776960
-                    }]
-                },
-                '2010': {
-                    username: "Triad Handler Bot",
-                    embeds: [{
-                        title: "📌 PENGINGATAN SHIFT AKTIF (20:10)",
-                        description: "Shift sudah berjalan 10 menit. Pastikan yang sudah masuk kota segera melakukan Clock-In.",
-                        color: 3447003
-                    }]
-                },
-                '2250': {
-                    username: "Bapak Dante",
-                    content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (22:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
-                },
-                '2300': {
-                    username: "Ibuk Comel",
-                    content: `# 🎉 **JADWAL RP KITA BERAKHIR (23:00)** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`
-                }
-            };
+            try {
+                const res = await fetch(webhookUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        alert_code: code,
+                        tanggal: getTodayWIB(),
+                        waktu: getTimeWIB(),
+                        triggered_by: loggedInUser ? loggedInUser.nama_ic : "Admin"
+                    })
+                });
 
-            const payload = payloads[code];
-            if (!payload) return;
-
-            await kirimDiscord(webhookUrl, payload);
-            showPopupAlert("Alert Terkirim", `Uji coba alert ${code} berhasil dikirim ke Discord.`, "success");
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                showPopupAlert("Alert Terkirim", `Trigger alert ${code} berhasil dikirim.`, "success");
+            } catch (err) {
+                console.error("Gagal mengirim webhook alert:", err);
+                showPopupAlert("Gagal Kirim Alert", "Tidak dapat mengirim webhook alert.", "error");
+            }
         }
     </script>
 </body>
