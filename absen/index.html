@@ -182,6 +182,31 @@
             </div>
         </div>
 
+        <!-- RINGKASAN BULAN INI (AUTO-RESET TIAP GANTI BULAN) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+            <div class="glass-card rounded-2xl p-4 border border-zinc-800 flex items-center justify-between">
+                <div>
+                    <div class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Absen / Hadir Bulan Ini</div>
+                    <div id="monthlyAttendanceCount" class="text-2xl font-black text-emerald-400 mt-1">0 Hari</div>
+                    <div id="monthlyPeriodLabel" class="text-[11px] text-gray-500 mt-0.5">Periode: -</div>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-950/70 border border-emerald-600/40 flex items-center justify-center text-emerald-400 text-lg">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 border border-zinc-800 flex items-center justify-between">
+                <div>
+                    <div class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Jatah Libur Bulan Ini</div>
+                    <div id="monthlyLeaveQuota" class="text-2xl font-black text-amber-400 mt-1">0 / 4 Terpakai</div>
+                    <div id="monthlyLeaveLockNote" class="text-[11px] text-gray-400 mt-0.5">Sisa: 4x libur</div>
+                </div>
+                <div id="leaveQuotaIconBox" class="w-11 h-11 rounded-xl bg-amber-950/70 border border-amber-600/40 flex items-center justify-center text-amber-400 text-lg">
+                    <i class="fa-solid fa-umbrella-beach"></i>
+                </div>
+            </div>
+        </div>
+
         <!-- PANEL TRIGGER UJI COBA ALERT (KHUSUS ADMIN) -->
         <div id="adminTriggerPanel" class="glass-card rounded-2xl p-4 mb-6 border border-amber-500/30 hidden">
             <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2"><i class="fa-solid fa-gear mr-1"></i> Panel Trigger Uji Coba Alert (Khusus Admin)</h4>
@@ -221,13 +246,13 @@
             <h3 class="text-sm font-black uppercase tracking-wider text-red-500 mb-2 border-b border-zinc-800 pb-2">
                 <i class="fa-solid fa-calendar-days mr-2"></i> Pengambilan Jatah Libur Kontrak
             </h3>
-            <p class="text-[11px] text-gray-400 mb-4">Cukup klik tombol di bawah untuk langsung mengambil jatah libur tanpa ribet.</p>
+            <p class="text-[11px] text-gray-400 mb-4">Cukup klik tombol di bawah untuk langsung mengambil jatah libur (maksimal 4x per bulan, otomatis reset tiap ganti bulan).</p>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button onclick="ambilLiburInstan()" class="py-3.5 bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 text-white font-bold rounded-xl transition shadow-lg text-xs uppercase tracking-wider cursor-pointer">
+                <button id="btnLiburHariIni" onclick="ambilLiburInstan()" class="py-3.5 bg-gradient-to-r from-amber-700 to-amber-600 hover:from-amber-600 hover:to-amber-500 text-white font-bold rounded-xl transition shadow-lg text-xs uppercase tracking-wider cursor-pointer">
                     <i class="fa-solid fa-umbrella-beach mr-1"></i> Ambil Libur Hari Ini
                 </button>
-                <button onclick="ambilLiburBesok()" class="py-3.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-amber-400 font-bold rounded-xl transition shadow-lg text-xs uppercase tracking-wider cursor-pointer">
+                <button id="btnLiburBesok" onclick="ambilLiburBesok()" class="py-3.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-amber-400 font-bold rounded-xl transition shadow-lg text-xs uppercase tracking-wider cursor-pointer">
                     <i class="fa-solid fa-calendar-plus mr-1"></i> Ambil Libur Besok
                 </button>
             </div>
@@ -303,10 +328,13 @@
         const SUPABASE_ANON_KEY = "sb_publishable_PbD9KclxnhZGybuHJDkU3A_-Hz-MESZ";
         const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+        const MAX_LIBUR_BULANAN = 4;
+
         let daftarAnggota = [];
         let loggedInUser = null;
         let riwayatAktivitasLoaded = [];
         let daftarSudahAbsen = [];
+        let lastKnownMonthPrefix = getCurrentMonthPrefixWIB();
 
         function getTodayWIB() {
             return new Intl.DateTimeFormat('en-CA', {
@@ -327,6 +355,16 @@
             }).format(tomorrow);
         }
 
+        function getCurrentMonthPrefixWIB() {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Jakarta',
+                year: 'numeric',
+                month: '2-digit'
+            }).formatToParts(new Date());
+            const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+            return `${map.year}-${map.month}`;
+        }
+
         function getTimeWIB() {
             return new Intl.DateTimeFormat('id-ID', {
                 timeZone: 'Asia/Jakarta',
@@ -344,7 +382,15 @@
             }).format(new Date());
         }
 
-        // Ambil URL webhook dari tabel app_webhooks
+        function isLeaveStatus(statusText) {
+            return String(statusText || '').toUpperCase().includes('LIBUR');
+        }
+
+        function isAttendanceStatus(statusText) {
+            const st = String(statusText || '').toUpperCase();
+            return st.includes('CLOCK-IN') || st.includes('HADIR');
+        }
+
         async function getWebhookUrl(keyName) {
             try {
                 const { data, error } = await db
@@ -361,7 +407,6 @@
             }
         }
 
-        // Ambil daftar anggota dari tabel members
         async function loadDaftarAnggotaFromDB() {
             try {
                 const { data, error } = await db
@@ -400,7 +445,6 @@
             }
 
             try {
-                // 1. Cek siapa saja yang sudah Clock-In hari ini untuk kebutuhan auto-alert
                 const { data: todayRows, error: todayErr } = await db
                     .from('attendance')
                     .select('discord_id, steam_hex, status')
@@ -416,7 +460,6 @@
                     }
                 });
 
-                // 2. Query tabel rekap sesuai filter
                 let query = db
                     .from('attendance')
                     .select('id, discord_id, nama_ic, nama_discord, steam_hex, status, tanggal, waktu, created_at')
@@ -447,7 +490,8 @@
                 }));
 
                 updateTabelRekap();
-                loadUserRealtimeStatus();
+                await loadUserRealtimeStatus();
+                await updateMonthlyStatsAndLeaveLock();
             } catch (err) {
                 console.error("Gagal memuat rekap absensi:", err);
             }
@@ -503,6 +547,7 @@
                 adminPanel.classList.add("hidden");
             }
             loadUserRealtimeStatus();
+            updateMonthlyStatsAndLeaveLock();
         }
 
         function logout() {
@@ -532,7 +577,12 @@
 
                 if (latestRecord) {
                     const st = String(latestRecord.status).toUpperCase();
-                    if (st.includes("IN") || st.includes("HADIR")) {
+                    if (st.includes("LIBUR")) {
+                        iconBox.className = "w-12 h-12 rounded-xl bg-amber-950/90 border border-amber-500/60 flex items-center justify-center text-xl text-amber-400 shrink-0 shadow-[0_0_15px_rgba(245,158,11,0.4)] transition-all duration-500 transform hover:scale-110";
+                        iconBox.innerHTML = `<i class="fa-solid fa-umbrella-beach"></i>`;
+                        statusText.innerText = "STATUS LIBUR";
+                        metaInfo.innerText = `Tercatat: ${latestRecord.waktu} WIB`;
+                    } else if (st.includes("IN") || st.includes("HADIR")) {
                         iconBox.className = "w-12 h-12 rounded-xl bg-emerald-950/90 border border-emerald-500/60 flex items-center justify-center text-xl text-emerald-400 shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.4)] transition-all duration-500 transform hover:scale-110";
                         iconBox.innerHTML = `<i class="fa-solid fa-circle-check animate-bounce"></i>`;
                         statusText.innerText = "SUDAH CLOCK-IN (AKTIF)";
@@ -551,6 +601,85 @@
                 }
             } catch (err) {
                 console.error("Gagal memuat status real-time:", err);
+            }
+        }
+
+        async function updateMonthlyStatsAndLeaveLock() {
+            if (!loggedInUser || !loggedInUser.steam_hex) {
+                return { isLocked: false, leaveCount: 0, attendanceDays: 0 };
+            }
+
+            const bulanAktif = getCurrentMonthPrefixWIB();
+            const startOfMonth = `${bulanAktif}-01`;
+            const [yr, mo] = bulanAktif.split('-').map(Number);
+            const lastDay = new Date(yr, mo, 0).getDate();
+            const endOfMonth = `${bulanAktif}-${String(lastDay).padStart(2, '0')}`;
+
+            const countEl = document.getElementById("monthlyAttendanceCount");
+            const periodEl = document.getElementById("monthlyPeriodLabel");
+            const quotaEl = document.getElementById("monthlyLeaveQuota");
+            const lockNoteEl = document.getElementById("monthlyLeaveLockNote");
+            const btnHariIni = document.getElementById("btnLiburHariIni");
+            const btnBesok = document.getElementById("btnLiburBesok");
+
+            if (periodEl) {
+                periodEl.innerText = `Periode: ${bulanAktif} (WIB)`;
+            }
+
+            try {
+                const { data, error } = await db
+                    .from('attendance')
+                    .select('tanggal, status')
+                    .eq('steam_hex', loggedInUser.steam_hex)
+                    .gte('tanggal', startOfMonth)
+                    .lte('tanggal', endOfMonth);
+
+                if (error) throw error;
+
+                const rows = data || [];
+                const uniqueAttendanceDates = new Set();
+                let leaveCount = 0;
+
+                for (const row of rows) {
+                    if (isLeaveStatus(row.status)) {
+                        leaveCount += 1;
+                    } else if (isAttendanceStatus(row.status) && row.tanggal) {
+                        uniqueAttendanceDates.add(String(row.tanggal).slice(0, 10));
+                    }
+                }
+
+                const isLocked = leaveCount >= MAX_LIBUR_BULANAN;
+                const sisaLibur = Math.max(0, MAX_LIBUR_BULANAN - leaveCount);
+
+                if (countEl) {
+                    countEl.innerText = `${uniqueAttendanceDates.size} Hari`;
+                }
+
+                if (quotaEl) {
+                    quotaEl.innerText = `${leaveCount} / ${MAX_LIBUR_BULANAN} Terpakai`;
+                    quotaEl.className = `text-2xl font-black mt-1 ${isLocked ? 'text-red-500' : 'text-amber-400'}`;
+                }
+
+                if (lockNoteEl) {
+                    lockNoteEl.innerText = isLocked
+                        ? "Fitur libur dikunci — jatah bulan ini sudah habis"
+                        : `Sisa: ${sisaLibur}x libur bulan ini`;
+                }
+
+                [btnHariIni, btnBesok].forEach(btn => {
+                    if (!btn) return;
+                    btn.disabled = isLocked;
+                    if (isLocked) {
+                        btn.classList.add("opacity-50", "cursor-not-allowed");
+                    } else {
+                        btn.classList.remove("opacity-50", "cursor-not-allowed");
+                    }
+                });
+
+                return { isLocked, leaveCount, attendanceDays: uniqueAttendanceDates.size };
+            } catch (err) {
+                console.error("Gagal menghitung rekap bulanan:", err);
+                return { isLocked: false, leaveCount: 0, attendanceDays: 0 };
             }
         }
 
@@ -579,8 +708,14 @@
             modal.classList.remove("flex");
         }
 
-        setInterval(() => {
+        setInterval(async () => {
             document.getElementById('clock').textContent = getTimeWIB();
+            const currentMonthPrefix = getCurrentMonthPrefixWIB();
+            if (currentMonthPrefix !== lastKnownMonthPrefix) {
+                lastKnownMonthPrefix = currentMonthPrefix;
+                await loadRekapDataByFilter();
+                await updateMonthlyStatsAndLeaveLock();
+            }
         }, 1000);
 
         async function kirimDiscord(url, payload) {
@@ -618,22 +753,12 @@
 
                 if (error) throw error;
 
-                showPopupAlert("Clock-In Berhasil", `Anda berhasil absen Clock-In pada pukul ${waktu} WIB.`, "success");
-                await loadRiwayatAbsenFromDB();
-
-                const webhookUrl = await getWebhookUrl('info');
-                await kirimDiscord(webhookUrl, {
-                    username: "Triad Handler Bot",
-                    embeds: [{
-                        title: "🟢 CLOCK-IN",
-                        description: `• **Nama IC:** ${loggedInUser.nama_ic}\n• **Discord:** <@${loggedInUser.discord_id}> (${loggedInUser.nama_discord})\n• **Steam Hex:** \`${loggedInUser.steam_hex}\`\n• **Waktu:** ${waktu} WIB`,
-                        color: 3447003,
-                        timestamp: new Date().toISOString()
-                    }]
-                });
+                await loadRekapDataByFilter();
+                await updateMonthlyStatsAndLeaveLock();
+                showPopupAlert("Clock-In Berhasil", `Kehadiran Anda pada ${tglHariIni} pukul ${waktu} WIB telah tercatat.`, "success");
             } catch (err) {
-                console.error("Gagal menyimpan Clock-In ke Supabase:", err);
-                showPopupAlert("Gagal Absen", "Terjadi kesalahan saat menyimpan data Clock-In.", "error");
+                console.error("Gagal melakukan Clock-In:", err);
+                showPopupAlert("Gagal Clock-In", "Terjadi kesalahan saat menyimpan data Clock-In.", "error");
             }
         }
 
@@ -656,220 +781,158 @@
 
                 if (error) throw error;
 
-                showPopupAlert("Clock-Out Berhasil", `Anda berhasil absen Clock-Out pada pukul ${waktu} WIB.`, "success");
-                await loadRiwayatAbsenFromDB();
-
-                const webhookUrl = await getWebhookUrl('info');
-                await kirimDiscord(webhookUrl, {
-                    username: "Triad Handler Bot",
-                    embeds: [{
-                        title: "🔴 CLOCK-OUT",
-                        description: `• **Nama IC:** ${loggedInUser.nama_ic}\n• **Discord:** <@${loggedInUser.discord_id}> (${loggedInUser.nama_discord})\n• **Steam Hex:** \`${loggedInUser.steam_hex}\`\n• **Waktu:** ${waktu} WIB`,
-                        color: 15158332,
-                        timestamp: new Date().toISOString()
-                    }]
-                });
+                await loadRekapDataByFilter();
+                await updateMonthlyStatsAndLeaveLock();
+                showPopupAlert("Clock-Out Berhasil", `Clock-Out Anda pada ${tglHariIni} pukul ${waktu} WIB telah tercatat.`, "success");
             } catch (err) {
-                console.error("Gagal menyimpan Clock-Out ke Supabase:", err);
-                showPopupAlert("Gagal Absen", "Terjadi kesalahan saat menyimpan data Clock-Out.", "error");
+                console.error("Gagal melakukan Clock-Out:", err);
+                showPopupAlert("Gagal Clock-Out", "Terjadi kesalahan saat menyimpan data Clock-Out.", "error");
             }
         }
 
-        function updateTabelRekap() {
-            filterRekap();
-        }
+        async function simpanLibur(tanggalTarget, labelStatus) {
+            if (!loggedInUser) return;
 
-        function filterRekap() {
-            const keyword = document.getElementById("searchRekap").value.toLowerCase();
-            const tbody = document.getElementById('tabelRekap');
-
-            const filteredData = riwayatAktivitasLoaded.filter(item => 
-                item.nama.toLowerCase().includes(keyword) || 
-                item.steamHex.toLowerCase().includes(keyword) || 
-                item.waktu.toLowerCase().includes(keyword) ||
-                (item.tanggal && item.tanggal.toLowerCase().includes(keyword)) ||
-                item.status.toLowerCase().includes(keyword)
-            );
-
-            if (filteredData.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-gray-500 py-6">Tidak ada aktivitas tercatat pada rentang ini.</td></tr>`;
+            const stats = await updateMonthlyStatsAndLeaveLock();
+            if (stats.isLocked) {
+                showPopupAlert(
+                    "Jatah Libur Habis",
+                    `Jatah libur Anda pada bulan ${getCurrentMonthPrefixWIB()} sudah mencapai ${MAX_LIBUR_BULANAN}/${MAX_LIBUR_BULANAN}. Fitur libur dikunci hingga bulan berikutnya.`,
+                    "error"
+                );
                 return;
             }
 
-            tbody.innerHTML = filteredData.map(item => {
-                const isClockIn = item.status && item.status.includes("Clock-In");
-                const badgeColor = isClockIn 
-                    ? "bg-emerald-950/80 border-emerald-600/40 text-emerald-400" 
-                    : "bg-red-950/80 border-red-600/40 text-red-400";
+            const waktu = getTimeWIB();
 
-                const displayWaktu = item.tanggal ? `${item.tanggal} ${item.waktu}` : item.waktu;
+            try {
+                const { error } = await db.from('attendance').insert([{
+                    member_id: loggedInUser.id,
+                    discord_id: loggedInUser.discord_id,
+                    nama_ic: loggedInUser.nama_ic,
+                    nama_discord: loggedInUser.nama_discord,
+                    steam_hex: loggedInUser.steam_hex,
+                    status: labelStatus,
+                    tanggal: tanggalTarget,
+                    waktu: waktu
+                }]);
 
-                return `
-                    <tr class="border-b border-zinc-800/60 hover:bg-zinc-900/40">
-                        <td class="p-3 font-mono text-[11px] text-gray-300">${displayWaktu}</td>
-                        <td class="p-3 font-bold text-white">${item.nama}</td>
-                        <td class="p-3 font-mono text-gray-400">${item.steamHex}</td>
-                        <td class="p-3"><span class="px-2 py-1 border rounded text-[10px] font-bold ${badgeColor}">${item.status}</span></td>
-                    </tr>
-                `;
-            }).join('');
+                if (error) throw error;
+
+                await loadRekapDataByFilter();
+                await updateMonthlyStatsAndLeaveLock();
+                showPopupAlert("Libur Tercatat", `${labelStatus} untuk tanggal ${tanggalTarget} berhasil disimpan.`, "success");
+            } catch (err) {
+                console.error("Gagal menyimpan data libur:", err);
+                showPopupAlert("Gagal Menyimpan Libur", "Terjadi kesalahan saat menyimpan data libur.", "error");
+            }
         }
 
         async function ambilLiburInstan() {
-            if (!loggedInUser) return;
-            const tglHariIni = getTodayWIB();
-            const waktuSkrg = getTimeWIB();
-
-            try {
-                await db.from('leave_requests').insert([{
-                    member_id: loggedInUser.id,
-                    discord_id: loggedInUser.discord_id,
-                    nama_ic: loggedInUser.nama_ic,
-                    nama_discord: loggedInUser.nama_discord,
-                    steam_hex: loggedInUser.steam_hex,
-                    tanggal_libur: tglHariIni,
-                    tipe_libur: 'Hari Ini'
-                }]);
-
-                showPopupAlert("Berhasil Mengambil Libur", `Jatah libur Anda untuk hari ini (${tglHariIni}) berhasil dicatat dan dikirim ke Discord!`, "success");
-
-                const webhookUrl = await getWebhookUrl('cuti');
-                await kirimDiscord(webhookUrl, {
-                    username: "Triad Handler Bot",
-                    content: "<@411074019249618947> <@757855200475086889> <@1142876172439527425> CEK DULU INI ANGGOTAMU",
-                    embeds: [{
-                        title: "🏖️ PENGAJUAN CUTI / LIBUR INSTAN",
-                        description: `• **Nama IC:** ${loggedInUser.nama_ic}\n• **Discord:** <@${loggedInUser.discord_id}> (${loggedInUser.nama_discord})\n• **Steam Hex:** \`${loggedInUser.steam_hex}\`\n• **Tanggal Libur:** \`${tglHariIni} (Hari Ini)\`\n• **Waktu Pengajuan:** ${waktuSkrg} WIB`,
-                        color: 16776960,
-                        timestamp: new Date().toISOString()
-                    }]
-                });
-            } catch (err) {
-                console.error("Gagal mencatat libur:", err);
-                showPopupAlert("Gagal Mengajukan Libur", "Terjadi kesalahan saat menyimpan data cuti.", "error");
-            }
+            await simpanLibur(getTodayWIB(), "Libur");
         }
 
         async function ambilLiburBesok() {
-            if (!loggedInUser) return;
-            const tglBesok = getTomorrowWIB();
-            const waktuSkrg = getTimeWIB();
-
-            try {
-                await db.from('leave_requests').insert([{
-                    member_id: loggedInUser.id,
-                    discord_id: loggedInUser.discord_id,
-                    nama_ic: loggedInUser.nama_ic,
-                    nama_discord: loggedInUser.nama_discord,
-                    steam_hex: loggedInUser.steam_hex,
-                    tanggal_libur: tglBesok,
-                    tipe_libur: 'Besok'
-                }]);
-
-                showPopupAlert("Berhasil Mengambil Libur", `Jatah libur Anda untuk besok (${tglBesok}) berhasil dicatat dan dikirim ke Discord!`, "success");
-
-                const webhookUrl = await getWebhookUrl('cuti');
-                await kirimDiscord(webhookUrl, {
-                    username: "Triad Handler Bot",
-                    content: "<@411074019249618947> <@757855200475086889> <@1142876172439527425> CEK DULU INI ANGGOTAMU",
-                    embeds: [{
-                        title: "🏖️ PENGAJUAN CUTI / LIBUR BESOK",
-                        description: `• **Nama IC:** ${loggedInUser.nama_ic}\n• **Discord:** <@${loggedInUser.discord_id}> (${loggedInUser.nama_discord})\n• **Steam Hex:** \`${loggedInUser.steam_hex}\`\n• **Tanggal Libur:** \`${tglBesok} (Besok)\`\n• **Waktu Pengajuan:** ${waktuSkrg} WIB`,
-                        color: 16776960,
-                        timestamp: new Date().toISOString()
-                    }]
-                });
-            } catch (err) {
-                console.error("Gagal mencatat libur besok:", err);
-                showPopupAlert("Gagal Mengajukan Libur", "Terjadi kesalahan saat menyimpan data cuti.", "error");
-            }
+            await simpanLibur(getTomorrowWIB(), "Libur Besok");
         }
 
-        async function triggerAlert(jenis) {
-            const tagSemua = daftarAnggota.map(m => `<@${m.discord_id}>`).join(' ');
-            const belumAbsen = daftarAnggota.filter(m => !daftarSudahAbsen.includes(m.discord_id));
-            const textBelum = belumAbsen.length > 0
-                ? belumAbsen.map(m => `• **${m.nama_ic}** (<@${m.discord_id}>)`).join('\n')
-                : "Semua anggota sudah absen! 🎉";
+        function filterRekap() {
+            updateTabelRekap();
+        }
 
-            if (jenis === '1930') {
-                const webhookUrl = await getWebhookUrl('alert');
-                await kirimDiscord(webhookUrl, {
+        function updateTabelRekap() {
+            const tbody = document.getElementById("tabelRekap");
+            const keyword = (document.getElementById("searchRekap")?.value || "").toLowerCase().trim();
+
+            const filtered = riwayatAktivitasLoaded.filter(item => {
+                if (!keyword) return true;
+                return (
+                    String(item.tanggal || "").toLowerCase().includes(keyword) ||
+                    String(item.waktu || "").toLowerCase().includes(keyword) ||
+                    String(item.nama || "").toLowerCase().includes(keyword) ||
+                    String(item.steamHex || "").toLowerCase().includes(keyword) ||
+                    String(item.status || "").toLowerCase().includes(keyword)
+                );
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-gray-500 py-6">Tidak ada data aktivitas yang cocok.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(row => {
+                const stUpper = String(row.status || "").toUpperCase();
+                let badgeClass = "bg-zinc-800 text-gray-300 border-zinc-700";
+                if (stUpper.includes("LIBUR")) {
+                    badgeClass = "bg-amber-950/80 text-amber-400 border-amber-700/50";
+                } else if (stUpper.includes("IN") || stUpper.includes("HADIR")) {
+                    badgeClass = "bg-emerald-950/80 text-emerald-400 border-emerald-700/50";
+                } else if (stUpper.includes("OUT")) {
+                    badgeClass = "bg-red-950/80 text-red-400 border-red-700/50";
+                }
+
+                return `
+                    <tr class="border-b border-zinc-900/80 hover:bg-zinc-900/40">
+                        <td class="p-3 font-mono text-[11px] text-gray-300">${row.tanggal || "-"} <span class="text-gray-500">${row.waktu || ""}</span></td>
+                        <td class="p-3 font-semibold text-white">${row.nama || "-"}</td>
+                        <td class="p-3 font-mono text-[11px] text-gray-400">${row.steamHex || "-"}</td>
+                        <td class="p-3">
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${badgeClass}">${row.status || "-"}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        async function triggerAlert(code) {
+            if (getWeekdayWIB() === 'Sat') {
+                showPopupAlert("Libur Sabtu", "Hari Sabtu tidak ada pengiriman alert.", "error");
+                return;
+            }
+
+            const webhookUrl = await getWebhookUrl('alert');
+            if (!webhookUrl) {
+                showPopupAlert("Webhook Kosong", "URL webhook 'alert' tidak ditemukan di tabel app_webhooks.", "error");
+                return;
+            }
+
+            const payloads = {
+                '1930': {
                     username: "Bapak Pemarah",
                     content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota kita mulai (Pukul 20.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥`
-                });
-                showPopupAlert("Auto-Alert", "Test Alert 19:30 terkirim ke Discord!", "success");
-            } else if (jenis === '1950') {
-                const webhookUrl = await getWebhookUrl('alert');
-                await kirimDiscord(webhookUrl, {
+                },
+                '1950': {
                     username: "Bapak Tukang Data",
                     embeds: [{
                         title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (19:50)",
-                        description: `Yuk persiapkan diri kalian, sebentar lagi jam 20.00 WIB kita mulai berRP.\n\n**Daftar Anggota yang Belum Absen:**\n${textBelum}`,
-                        color: 16776960,
-                        timestamp: new Date().toISOString()
+                        description: "Yuk persiapkan diri kalian, sebentar lagi jam 20.00 WIB kita mulai berRP.",
+                        color: 16776960
                     }]
-                });
-                showPopupAlert("Auto-Alert", "Test Alert 19:50 terkirim ke Discord!", "success");
-            } else if (jenis === '2010') {
-                const webhookUrl = await getWebhookUrl('info');
-                await kirimDiscord(webhookUrl, {
+                },
+                '2010': {
                     username: "Triad Handler Bot",
                     embeds: [{
                         title: "📌 PENGINGATAN SHIFT AKTIF (20:10)",
-                        description: `Shift sudah berjalan 10 menit.\n\n**Belum Absen:**\n${textBelum}`,
-                        color: 3447003,
-                        timestamp: new Date().toISOString()
+                        description: "Shift sudah berjalan 10 menit. Pastikan yang sudah masuk kota segera melakukan Clock-In.",
+                        color: 3447003
                     }]
-                });
-                showPopupAlert("Auto-Alert", "Test Alert 20:10 terkirim ke Discord!", "success");
-            } else if (jenis === '2250') {
-                const webhookUrl = await getWebhookUrl('alert');
-                await kirimDiscord(webhookUrl, {
+                },
+                '2250': {
                     username: "Bapak Dante",
-                    content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (22:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!\n${tagSemua}`
-                });
-                showPopupAlert("Auto-Alert", "Test Alert 22:50 terkirim ke Discord!", "success");
-            } else if (jenis === '2300') {
-                const webhookUrl = await getWebhookUrl('alert');
-                await kirimDiscord(webhookUrl, {
+                    content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (22:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
+                },
+                '2300': {
                     username: "Ibuk Comel",
-                    content: `# 🎉 **JADWAL RP KITA BERAKHIR (23:00)** @everyone\nTerima kasih banyak kepada seluruh Teman-teman atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`
-                });
-                showPopupAlert("Auto-Alert", "Test Penutupan Shift (23:00) terkirim ke Discord!", "success");
-            }
+                    content: `# 🎉 **JADWAL RP KITA BERAKHIR (23:00)** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`
+                }
+            };
+
+            const payload = payloads[code];
+            if (!payload) return;
+
+            await kirimDiscord(webhookUrl, payload);
+            showPopupAlert("Alert Terkirim", `Uji coba alert ${code} berhasil dikirim ke Discord.`, "success");
         }
-
-        // Auto-Trigger Otomatis dengan Lock di tabel alert_locks Supabase (Libur pada hari Sabtu)
-        setInterval(async () => {
-            if (getWeekdayWIB() === 'Sat') return;
-
-            const now = new Date();
-            const timeString = new Intl.DateTimeFormat('en-GB', {
-                timeZone: 'Asia/Jakarta',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: false
-            }).format(now);
-
-            const targetTimes = ["19:30", "19:50", "20:10", "22:50", "23:00"];
-            if (!targetTimes.includes(timeString)) return;
-
-            const lockKey = `${getTodayWIB()}_${timeString.replace(':', '')}`;
-
-            // Insert ke alert_locks; karena lock_key primary key, hanya 1 client yang berhasil insert
-            const { error } = await db
-                .from('alert_locks')
-                .insert([{ lock_key: lockKey }]);
-
-            if (!error) {
-                if (timeString === "19:30") triggerAlert('1930');
-                else if (timeString === "19:50") triggerAlert('1950');
-                else if (timeString === "20:10") triggerAlert('2010');
-                else if (timeString === "22:50") triggerAlert('2250');
-                else if (timeString === "23:00") triggerAlert('2300');
-            }
-        }, 10000);
     </script>
 </body>
 </html>
