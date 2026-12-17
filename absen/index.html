@@ -219,7 +219,7 @@
             </div>
         </div>
 
-        <!-- Bagian 1: Absensi Harian -->
+        <!-- Bagian 1: Absensi Harian (Satu Tombol Toggle Clock-In / Clock-Out) -->
         <div class="glass-card rounded-2xl p-6 mb-6">
             <h3 class="text-sm font-black uppercase tracking-wider text-red-500 mb-4 border-b border-zinc-800 pb-2">
                 <i class="fa-solid fa-clipboard-user mr-2"></i> Absensi Harian (Clock-In / Out)
@@ -231,12 +231,9 @@
                     class="w-full px-4 py-3 bg-zinc-950 border border-zinc-800 rounded-xl text-white text-xs font-bold cursor-not-allowed" value="Memuat data anggota...">
             </div>
             
-            <div class="grid grid-cols-2 gap-3">
-                <button id="btnClockIn" onclick="doClockIn()" class="py-3.5 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-xl transition shadow-lg text-xs uppercase tracking-wider cursor-pointer">
+            <div class="grid grid-cols-1">
+                <button id="btnToggleClock" data-mode="in" onclick="handleToggleClock()" class="w-full py-3.5 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-xl transition shadow-lg text-xs uppercase tracking-wider cursor-pointer">
                     <i class="fa-solid fa-right-to-bracket mr-1"></i> CLOCK-IN
-                </button>
-                <button id="btnClockOut" onclick="doClockOut()" class="py-3.5 bg-red-700 hover:bg-red-600 text-white font-bold rounded-xl transition shadow-lg text-xs uppercase tracking-wider cursor-pointer">
-                    <i class="fa-solid fa-right-from-bracket mr-1"></i> CLOCK-OUT
                 </button>
             </div>
         </div>
@@ -329,7 +326,6 @@
         const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         const MAX_LIBUR_BULANAN = 4;
-        const JAM_AKHIR_SHIFT_WIB = "23:00"; // Format HH:MM (WIB) - Clock-Out hanya terbuka saat >= jam ini
 
         let daftarAnggota = [];
         let loggedInUser = null;
@@ -378,26 +374,11 @@
             }).format(new Date()).replace(/\./g, ':');
         }
 
-        function getCurrentHHMMWIB() {
-            const parts = new Intl.DateTimeFormat('en-GB', {
-                timeZone: 'Asia/Jakarta',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: false
-            }).formatToParts(new Date());
-            const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
-            return `${map.hour}:${map.minute}`;
-        }
-
         function getWeekdayWIB() {
             return new Intl.DateTimeFormat('en-GB', {
                 timeZone: 'Asia/Jakarta',
                 weekday: 'short'
             }).format(new Date());
-        }
-
-        function isShiftEndedWIB() {
-            return getCurrentHHMMWIB() >= JAM_AKHIR_SHIFT_WIB;
         }
 
         function isLeaveStatus(statusText) {
@@ -444,55 +425,68 @@
             modal.classList.remove("flex");
         }
 
-        function setClockButtonLock(btn, isLocked, lockedText, unlockedText) {
+        function setToggleClockStyle(btn, mode, textHtml, isDisabled = false) {
             if (!btn) return;
-            btn.disabled = isLocked;
-            if (isLocked) {
-                btn.classList.add("opacity-50", "cursor-not-allowed");
-                if (lockedText) btn.innerHTML = lockedText;
+            btn.disabled = isDisabled;
+            btn.dataset.mode = mode;
+
+            btn.classList.remove(
+                "bg-emerald-700", "hover:bg-emerald-600",
+                "bg-red-700", "hover:bg-red-600",
+                "bg-zinc-800", "text-amber-400",
+                "opacity-50", "cursor-not-allowed"
+            );
+
+            if (mode === "out") {
+                btn.classList.add("bg-red-700", "hover:bg-red-600", "text-white");
+            } else if (mode === "leave") {
+                btn.classList.add("bg-zinc-800", "text-amber-400");
             } else {
-                btn.classList.remove("opacity-50", "cursor-not-allowed");
-                if (unlockedText) btn.innerHTML = unlockedText;
+                btn.classList.add("bg-emerald-700", "hover:bg-emerald-600", "text-white");
             }
+
+            if (isDisabled) {
+                btn.classList.add("opacity-50", "cursor-not-allowed");
+            }
+
+            if (textHtml) btn.innerHTML = textHtml;
         }
 
-        function syncClockButtonsState(latestRecord = latestTodayRecord) {
-            const btnIn = document.getElementById("btnClockIn");
-            const btnOut = document.getElementById("btnClockOut");
+        function syncToggleClockButtonState(latestRecord = latestTodayRecord) {
+            const btn = document.getElementById("btnToggleClock");
+            if (!btn) return;
 
-            const unlockedInHtml = `<i class="fa-solid fa-right-to-bracket mr-1"></i> CLOCK-IN`;
-            const unlockedOutHtml = `<i class="fa-solid fa-right-from-bracket mr-1"></i> CLOCK-OUT`;
+            const inHtml = `<i class="fa-solid fa-right-to-bracket mr-1"></i> CLOCK-IN`;
+            const outHtml = `<i class="fa-solid fa-right-from-bracket mr-1"></i> CLOCK-OUT`;
+            const leaveHtml = `<i class="fa-solid fa-lock mr-1"></i> STATUS LIBUR`;
 
             if (!latestRecord) {
-                setClockButtonLock(btnIn, false, null, unlockedInHtml);
-                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> BELUM CLOCK-IN`, unlockedOutHtml);
+                setToggleClockStyle(btn, "in", inHtml, false);
                 return;
             }
 
             const st = String(latestRecord.status || "").toUpperCase();
 
             if (isLeaveStatus(st)) {
-                setClockButtonLock(btnIn, true, `<i class="fa-solid fa-lock mr-1"></i> STATUS LIBUR`, unlockedInHtml);
-                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> STATUS LIBUR`, unlockedOutHtml);
+                setToggleClockStyle(btn, "leave", leaveHtml, true);
             } else if (isAttendanceStatus(st)) {
-                setClockButtonLock(btnIn, true, `<i class="fa-solid fa-lock mr-1"></i> SUDAH CLOCK-IN`, unlockedInHtml);
-
-                if (isShiftEndedWIB()) {
-                    setClockButtonLock(btnOut, false, null, unlockedOutHtml);
-                } else {
-                    setClockButtonLock(
-                        btnOut,
-                        true,
-                        `<i class="fa-solid fa-lock mr-1"></i> BUKA ${JAM_AKHIR_SHIFT_WIB} WIB`,
-                        unlockedOutHtml
-                    );
-                }
-            } else if (isClockOutStatus(st)) {
-                setClockButtonLock(btnIn, false, null, unlockedInHtml);
-                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> BELUM CLOCK-IN`, unlockedOutHtml);
+                // Sudah Clock-In -> tombol otomatis menjadi CLOCK-OUT
+                setToggleClockStyle(btn, "out", outHtml, false);
             } else {
-                setClockButtonLock(btnIn, false, null, unlockedInHtml);
-                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> BELUM CLOCK-IN`, unlockedOutHtml);
+                // Sudah Clock-Out -> tombol kembali menjadi CLOCK-IN
+                setToggleClockStyle(btn, "in", inHtml, false);
+            }
+        }
+
+        async function handleToggleClock() {
+            if (!loggedInUser || isProcessingAction) return;
+            const btn = document.getElementById("btnToggleClock");
+            const mode = btn?.dataset?.mode || "in";
+
+            if (mode === "out") {
+                await doClockOut();
+            } else {
+                await doClockIn();
             }
         }
 
@@ -508,7 +502,7 @@
             }
 
             if (loggedInUser) {
-                syncClockButtonsState(latestTodayRecord);
+                syncToggleClockButtonState(latestTodayRecord);
             }
         }
 
@@ -765,10 +759,10 @@
                     metaInfo.innerText = `Tanggal: ${tglHariIni}`;
                 }
 
-                syncClockButtonsState(latestTodayRecord);
+                syncToggleClockButtonState(latestTodayRecord);
             } catch (err) {
                 console.error("Gagal memuat status real-time:", err);
-                syncClockButtonsState(latestTodayRecord);
+                syncToggleClockButtonState(latestTodayRecord);
             }
         }
 
@@ -777,10 +771,13 @@
 
             const tglHariIni = getTodayWIB();
             const waktu = getTimeWIB();
+            const btn = document.getElementById("btnToggleClock");
 
             isProcessingAction = true;
-            setClockButtonLock(document.getElementById("btnClockIn"), true);
-            setClockButtonLock(document.getElementById("btnClockOut"), true);
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add("opacity-50", "cursor-not-allowed");
+            }
 
             try {
                 const { data: latestRows, error: checkErr } = await db
@@ -821,7 +818,7 @@
                 await loadRekapDataByFilter();
                 showPopupAlert(
                     "Clock-In Berhasil",
-                    `Kehadiran Anda pada ${tglHariIni} pukul ${waktu} WIB tercatat. Tombol Clock-In dikunci dan Clock-Out baru terbuka setelah ${JAM_AKHIR_SHIFT_WIB} WIB.`,
+                    `Kehadiran Anda pada ${tglHariIni} pukul ${waktu} WIB tercatat. Tombol sekarang berubah menjadi CLOCK-OUT.`,
                     "success"
                 );
             } catch (err) {
@@ -829,29 +826,22 @@
                 showPopupAlert("Gagal Clock-In", "Terjadi kesalahan saat menyimpan data Clock-In.", "error");
             } finally {
                 isProcessingAction = false;
-                syncClockButtonsState(latestTodayRecord);
+                syncToggleClockButtonState(latestTodayRecord);
             }
         }
 
         async function doClockOut() {
             if (!loggedInUser || isProcessingAction) return;
 
-            if (!isShiftEndedWIB()) {
-                showPopupAlert(
-                    "Belum Waktunya Clock-Out",
-                    `Tombol Clock-Out hanya bisa dibuka setelah jam shift berakhir (${JAM_AKHIR_SHIFT_WIB} WIB).`,
-                    "error"
-                );
-                syncClockButtonsState(latestTodayRecord);
-                return;
-            }
-
             const tglHariIni = getTodayWIB();
             const waktu = getTimeWIB();
+            const btn = document.getElementById("btnToggleClock");
 
             isProcessingAction = true;
-            setClockButtonLock(document.getElementById("btnClockIn"), true);
-            setClockButtonLock(document.getElementById("btnClockOut"), true);
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add("opacity-50", "cursor-not-allowed");
+            }
 
             try {
                 const { error } = await db.from('attendance').insert([{
@@ -869,13 +859,17 @@
 
                 await sendDiscordLog("CLOCK-OUT", "#ef4444", "Clock-Out", tglHariIni, waktu, "info");
                 await loadRekapDataByFilter();
-                showPopupAlert("Clock-Out Berhasil", `Clock-Out Anda pada ${tglHariIni} pukul ${waktu} WIB telah tercatat.`, "success");
+                showPopupAlert(
+                    "Clock-Out Berhasil",
+                    `Clock-Out Anda pada ${tglHariIni} pukul ${waktu} WIB telah tercatat. Tombol kembali menjadi CLOCK-IN.`,
+                    "success"
+                );
             } catch (err) {
                 console.error("Gagal Clock-Out:", err);
                 showPopupAlert("Gagal Clock-Out", "Terjadi kesalahan saat menyimpan data Clock-Out.", "error");
             } finally {
                 isProcessingAction = false;
-                syncClockButtonsState(latestTodayRecord);
+                syncToggleClockButtonState(latestTodayRecord);
             }
         }
 
