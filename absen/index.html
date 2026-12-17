@@ -402,6 +402,10 @@
             return st.includes('CLOCK-IN') || st.includes('HADIR');
         }
 
+        function isClockOutStatus(statusText) {
+            return String(statusText || '').toUpperCase().includes('OUT');
+        }
+
         function showPopupAlert(title, message, type = "info") {
             const modal = document.getElementById("popupAlertModal");
             const titleEl = document.getElementById("popupAlertTitle");
@@ -460,8 +464,11 @@
 
             const st = String(latestRecord.status || "").toUpperCase();
 
-            if (st.includes("IN") || st.includes("HADIR")) {
-                // Sudah Clock-In hari ini: tombol Clock-In terkunci
+            if (isLeaveStatus(st)) {
+                setClockButtonLock(btnIn, true, `<i class="fa-solid fa-lock mr-1"></i> STATUS LIBUR`, unlockedInHtml);
+                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> STATUS LIBUR`, unlockedOutHtml);
+            } else if (isAttendanceStatus(st)) {
+                // Sudah Clock-In aktif: tombol Clock-In terkunci
                 setClockButtonLock(btnIn, true, `<i class="fa-solid fa-lock mr-1"></i> SUDAH CLOCK-IN`, unlockedInHtml);
 
                 // Tombol Clock-Out hanya terbuka jika jam shift sudah berakhir
@@ -475,12 +482,14 @@
                         unlockedOutHtml
                     );
                 }
-            } else if (st.includes("OUT")) {
-                setClockButtonLock(btnIn, true, `<i class="fa-solid fa-lock mr-1"></i> SHIFT SELESAI`, unlockedInHtml);
-                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> SUDAH CLOCK-OUT`, unlockedOutHtml);
+            } else if (isClockOutStatus(st)) {
+                // Sudah Clock-Out (misal jam 01:54): buka kembali Clock-In untuk sesi berikutnya,
+                // sementara Clock-Out tetap terkunci sampai ada Clock-In baru & jam shift berakhir.
+                setClockButtonLock(btnIn, false, null, unlockedInHtml);
+                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> BELUM CLOCK-IN`, unlockedOutHtml);
             } else {
-                setClockButtonLock(btnIn, true, `<i class="fa-solid fa-lock mr-1"></i> STATUS LIBUR`, unlockedInHtml);
-                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> STATUS LIBUR`, unlockedOutHtml);
+                setClockButtonLock(btnIn, false, null, unlockedInHtml);
+                setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> BELUM CLOCK-IN`, unlockedOutHtml);
             }
         }
 
@@ -495,7 +504,6 @@
                 loadRekapDataByFilter();
             }
 
-            // Sinkronisasi status tombol setiap detik (terutama saat jam melewati JAM_AKHIR_SHIFT_WIB)
             if (loggedInUser) {
                 syncClockButtonsState(latestTodayRecord);
             }
@@ -687,12 +695,12 @@
 
                 if (latestRecord) {
                     const st = String(latestRecord.status).toUpperCase();
-                    if (st.includes("LIBUR")) {
+                    if (isLeaveStatus(st)) {
                         iconBox.className = "w-12 h-12 rounded-xl bg-amber-950/90 border border-amber-500/60 flex items-center justify-center text-xl text-amber-400 shrink-0 shadow-[0_0_15px_rgba(245,158,11,0.4)] transition-all duration-500 transform hover:scale-110";
                         iconBox.innerHTML = `<i class="fa-solid fa-umbrella-beach"></i>`;
                         statusText.innerText = "STATUS LIBUR";
                         metaInfo.innerText = `Tercatat: ${latestRecord.waktu} WIB`;
-                    } else if (st.includes("IN") || st.includes("HADIR")) {
+                    } else if (isAttendanceStatus(st)) {
                         iconBox.className = "w-12 h-12 rounded-xl bg-emerald-950/90 border border-emerald-500/60 flex items-center justify-center text-xl text-emerald-400 shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.4)] transition-all duration-500 transform hover:scale-110";
                         iconBox.innerHTML = `<i class="fa-solid fa-circle-check animate-bounce"></i>`;
                         statusText.innerText = "SUDAH CLOCK-IN (AKTIF)";
@@ -700,7 +708,7 @@
                     } else {
                         iconBox.className = "w-12 h-12 rounded-xl bg-red-950/90 border border-red-500/60 flex items-center justify-center text-xl text-red-400 shrink-0 shadow-[0_0_15px_rgba(239,68,68,0.4)] transition-all duration-500 transform hover:scale-110";
                         iconBox.innerHTML = `<i class="fa-solid fa-circle-xmark"></i>`;
-                        statusText.innerText = "SUDAH CLOCK-OUT";
+                        statusText.innerText = "SUDAH CLOCK-OUT (SIAP CLOCK-IN)";
                         metaInfo.innerText = `Terakhir: ${latestRecord.waktu} WIB`;
                     }
                 } else {
@@ -728,19 +736,25 @@
             setClockButtonLock(document.getElementById("btnClockOut"), true);
 
             try {
-                // Cegah Clock-In ganda pada hari yang sama
-                const { data: existingRows, error: checkErr } = await db
+                // Cek record paling akhir milik user pada hari ini
+                const { data: latestRows, error: checkErr } = await db
                     .from('attendance')
-                    .select('id, status, waktu')
+                    .select('id, status, waktu, created_at')
                     .eq('steam_hex', loggedInUser.steam_hex)
                     .eq('tanggal', tglHariIni)
-                    .order('created_at', { ascending: false });
+                    .order('created_at', { ascending: false })
+                    .limit(1);
 
                 if (checkErr) throw checkErr;
 
-                const alreadyClockedIn = (existingRows || []).some(r => isAttendanceStatus(r.status));
-                if (alreadyClockedIn) {
-                    showPopupAlert("Sudah Clock-In", "Anda sudah melakukan Clock-In pada hari ini. Tombol Clock-In dikunci.", "error");
+                const lastRow = latestRows && latestRows.length > 0 ? latestRows[0] : null;
+                if (lastRow && isAttendanceStatus(lastRow.status)) {
+                    showPopupAlert("Sudah Clock-In", `Anda sedang dalam status Clock-In aktif sejak ${lastRow.waktu} WIB.`, "error");
+                    return;
+                }
+
+                if (lastRow && isLeaveStatus(lastRow.status)) {
+                    showPopupAlert("Status Libur", "Hari ini tercatat sebagai status libur.", "error");
                     return;
                 }
 
@@ -886,6 +900,8 @@
             const attCountEl = document.getElementById("monthlyAttendanceCount");
             const leaveQuotaEl = document.getElementById("monthlyLeaveQuota");
             const leaveNoteEl = document.getElementById("monthlyLeaveLockNote");
+            const btnHariIni = document.getElementById("btnLiburHariIni");
+            const btnBesok = document.getElementById("btnLiburBesok");
 
             if (periodEl) periodEl.innerText = `Periode: ${monthPrefix} (WIB)`;
 
@@ -916,10 +932,22 @@
 
                 const usedLeave = leaveDays.size;
                 const remainingLeave = Math.max(0, MAX_LIBUR_BULANAN - usedLeave);
+                const isLeaveLocked = usedLeave >= MAX_LIBUR_BULANAN;
 
                 if (attCountEl) attCountEl.innerText = `${attendedDays.size} Hari`;
                 if (leaveQuotaEl) leaveQuotaEl.innerText = `${usedLeave} / ${MAX_LIBUR_BULANAN} Terpakai`;
-                if (leaveNoteEl) leaveNoteEl.innerText = `Sisa: ${remainingLeave}x libur bulan ini`;
+                if (leaveNoteEl) {
+                    leaveNoteEl.innerText = isLeaveLocked
+                        ? "Jatah libur habis — fitur libur terkunci"
+                        : `Sisa: ${remainingLeave}x libur bulan ini`;
+                }
+
+                [btnHariIni, btnBesok].forEach(btn => {
+                    if (!btn) return;
+                    btn.disabled = isLeaveLocked;
+                    btn.classList.toggle("opacity-50", isLeaveLocked);
+                    btn.classList.toggle("cursor-not-allowed", isLeaveLocked);
+                });
             } catch (err) {
                 console.error("Gagal menghitung statistik bulanan:", err);
             }
@@ -943,11 +971,11 @@
             tbody.innerHTML = filtered.map(row => {
                 const stUpper = String(row.status || "").toUpperCase();
                 let badgeClass = "bg-zinc-800 text-gray-300 border-zinc-700";
-                if (stUpper.includes("IN") || stUpper.includes("HADIR")) {
+                if (isAttendanceStatus(stUpper)) {
                     badgeClass = "bg-emerald-950/80 text-emerald-400 border-emerald-700/60";
-                } else if (stUpper.includes("OUT")) {
+                } else if (isClockOutStatus(stUpper)) {
                     badgeClass = "bg-red-950/80 text-red-400 border-red-700/60";
-                } else if (stUpper.includes("LIBUR")) {
+                } else if (isLeaveStatus(stUpper)) {
                     badgeClass = "bg-amber-950/80 text-amber-400 border-amber-700/60";
                 }
 
