@@ -60,6 +60,62 @@ async function getWebhookFromSupabase(keyName) {
     return Array.isArray(rows) && rows.length > 0 ? rows[0].url : null;
 }
 
+async function getAllMembersFromSupabase() {
+    const endpoint = `${SUPABASE_URL}/rest/v1/members?select=discord_id,nama_discord,nama_ic,steam_hex&order=nama_ic.asc`;
+    const rows = await requestJson('GET', endpoint, getSupabaseHeaders());
+    return Array.isArray(rows) ? rows : [];
+}
+
+async function getTodayAttendanceFromSupabase(dateStr) {
+    const endpoint = `${SUPABASE_URL}/rest/v1/attendance?tanggal=eq.${encodeURIComponent(dateStr)}&select=discord_id,steam_hex,status`;
+    const rows = await requestJson('GET', endpoint, getSupabaseHeaders());
+    return Array.isArray(rows) ? rows : [];
+}
+
+function isLeaveStatus(statusText) {
+    return String(statusText || '').toUpperCase().includes('LIBUR');
+}
+
+function isAttendanceStatus(statusText) {
+    const st = String(statusText || '').toUpperCase();
+    return st.includes('CLOCK-IN') || st.includes('HADIR');
+}
+
+function formatSemuaAnggotaLines(members) {
+    if (!members || members.length === 0) {
+        return "Belum ada data anggota terdaftar.";
+    }
+    return members.map(m => {
+        const mention = m.discord_id ? `<@${m.discord_id}>` : (m.nama_discord || "-");
+        return `• ${m.nama_ic || "-"} (${mention})`;
+    }).join("\n");
+}
+
+function formatBelumAbsenLines(members, attendanceRows) {
+    const sudahTerdata = new Set();
+    (attendanceRows || []).forEach(r => {
+        if (isAttendanceStatus(r.status) || isLeaveStatus(r.status)) {
+            if (r.discord_id) sudahTerdata.add(String(r.discord_id));
+            if (r.steam_hex) sudahTerdata.add(String(r.steam_hex).toLowerCase());
+        }
+    });
+
+    const belumAbsen = (members || []).filter(member => {
+        const byDiscord = member.discord_id && sudahTerdata.has(String(member.discord_id));
+        const byHex = member.steam_hex && sudahTerdata.has(String(member.steam_hex).toLowerCase());
+        return !byDiscord && !byHex;
+    });
+
+    if (belumAbsen.length === 0) {
+        return "✅ Semua anggota sudah absen / tercatat libur hari ini.";
+    }
+
+    return belumAbsen.map(m => {
+        const mention = m.discord_id ? `<@${m.discord_id}>` : (m.nama_discord || "-");
+        return `• ${m.nama_ic || "-"} (${mention})`;
+    }).join("\n");
+}
+
 async function acquireLock(lockKey) {
     const endpoint = `${SUPABASE_URL}/rest/v1/alert_locks`;
     try {
@@ -69,7 +125,6 @@ async function acquireLock(lockKey) {
         }, { lock_key: lockKey });
         return true;
     } catch (err) {
-        // Jika sudah ada baris dengan lock_key yang sama (HTTP 409 conflict), berarti sudah terkirim
         if (String(err.message).includes('HTTP 409')) {
             return false;
         }
@@ -80,8 +135,7 @@ async function acquireLock(lockKey) {
 function kirimDiscord(url, payload) {
     return new Promise((resolve, reject) => {
         if (!url) {
-            console.error("Gagal mengirim ke Discord: URL Webhook kosong!");
-            return resolve(null);
+            return reject(new Error("Gagal mengirim ke Discord: URL Webhook kosong!"));
         }
 
         const data = JSON.stringify(payload);
@@ -137,7 +191,6 @@ function getWibParts(date = new Date()) {
 
 function matchScheduleWindow(hour, minute) {
     const currentTotal = hour * 60 + minute;
-    // Rentang toleransi 5 menit setelah jam target (misal 19:30 - 19:34)
     const schedules = [
         { code: '1930', target: 19 * 60 + 30, window: 5 },
         { code: '1950', target: 19 * 60 + 50, window: 5 },
@@ -164,6 +217,26 @@ async function runAlert() {
         return;
     }
 
+    const webhookKey = (matched.code === '2010') ? 'info' : 'alert';
+    const webhookUrl = await getWebhookFromSupabase(webhookKey);
+    if (!webhookUrl) {
+        throw new Error(`URL webhook '${webhookKey}' belum tersedia di tabel app_webhooks.`);
+    }
+
+    let daftarSemuaAnggotaText = "";
+    let daftarBelumAbsenText = "";
+
+    if (matched.code === '1950') {
+        const members = await getAllMembersFromSupabase();
+        daftarSemuaAnggotaText = formatSemuaAnggotaLines(members);
+    } else if (matched.code === '2010') {
+        const [members, attendanceRows] = await Promise.all([
+            getAllMembersFromSupabase(),
+            getTodayAttendanceFromSupabase(dateStr)
+        ]);
+        daftarBelumAbsenText = formatBelumAbsenLines(members, attendanceRows);
+    }
+
     const lockKey = `${dateStr}_${matched.code}`;
     const canSend = await acquireLock(lockKey);
     if (!canSend) {
@@ -171,12 +244,11 @@ async function runAlert() {
         return;
     }
 
-    const webhookUrl = await getWebhookFromSupabase('alert');
-
     if (matched.code === '1930') {
         await kirimDiscord(webhookUrl, {
             username: "Bapak Pemarah",
-            content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota kita mulai (Pukul 20.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥`
+            content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota kita mulai (Pukul 20.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥`,
+            allowed_mentions: { parse: ["everyone"] }
         });
         console.log("Alert 19:30 berhasil dikirim.");
     } else if (matched.code === '1950') {
@@ -184,9 +256,11 @@ async function runAlert() {
             username: "Bapak Tukang Data",
             embeds: [{
                 title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (19:50)",
-                description: `Yuk persiapkan diri kalian, sebentar lagi jam 20.00 WIB kita mulai berRP.`,
-                color: 16776960
-            }]
+                description: `Yuk persiapkan diri kalian, sebentar lagi jam 20.00 WIB kita mulai berRP.\n\n**Daftar Anggota:**\n${daftarSemuaAnggotaText}`,
+                color: 16776960,
+                timestamp: new Date().toISOString()
+            }],
+            allowed_mentions: { parse: ["users"] }
         });
         console.log("Alert 19:50 berhasil dikirim.");
     } else if (matched.code === '2010') {
@@ -194,21 +268,25 @@ async function runAlert() {
             username: "Triad Handler Bot",
             embeds: [{
                 title: "📌 PENGINGATAN SHIFT AKTIF (20:10)",
-                description: `Shift sudah berjalan 10 menit. Pastikan yang sudah masuk kota segera melakukan Clock-In.`,
-                color: 3447003
-            }]
+                description: `Shift sudah berjalan 10 menit.\n\n**Belum Absen:**\n${daftarBelumAbsenText}`,
+                color: 3447003,
+                timestamp: new Date().toISOString()
+            }],
+            allowed_mentions: { parse: ["users"] }
         });
-        console.log("Alert 20:10 berhasil dikirim.");
+        console.log("Alert 20:10 berhasil dikirim ke webhook info.");
     } else if (matched.code === '2250') {
         await kirimDiscord(webhookUrl, {
             username: "Bapak Dante",
-            content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (22:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
+            content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (22:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`,
+            allowed_mentions: { parse: ["everyone"] }
         });
         console.log("Alert 22:50 berhasil dikirim.");
     } else if (matched.code === '2300') {
         await kirimDiscord(webhookUrl, {
             username: "Ibuk Comel",
-            content: `# 🎉 **JADWAL RP KITA BERAKHIR (23:00)** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`
+            content: `# 🎉 **JADWAL RP KITA BERAKHIR (23:00)** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`,
+            allowed_mentions: { parse: ["everyone"] }
         });
         console.log("Alert 23:00 berhasil dikirim.");
     }
