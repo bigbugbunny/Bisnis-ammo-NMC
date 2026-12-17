@@ -389,6 +389,13 @@
             return `${map.hour}:${map.minute}`;
         }
 
+        function getWeekdayWIB() {
+            return new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Jakarta',
+                weekday: 'short'
+            }).format(new Date());
+        }
+
         function isShiftEndedWIB() {
             return getCurrentHHMMWIB() >= JAM_AKHIR_SHIFT_WIB;
         }
@@ -483,7 +490,7 @@
                     );
                 }
             } else if (isClockOutStatus(st)) {
-                // Sudah Clock-Out (misal jam 01:54): buka kembali Clock-In untuk sesi berikutnya,
+                // Sudah Clock-Out: buka kembali Clock-In untuk sesi berikutnya,
                 // sementara Clock-Out tetap terkunci sampai ada Clock-In baru & jam shift berakhir.
                 setClockButtonLock(btnIn, false, null, unlockedInHtml);
                 setClockButtonLock(btnOut, true, `<i class="fa-solid fa-lock mr-1"></i> BELUM CLOCK-IN`, unlockedOutHtml);
@@ -525,6 +532,50 @@
             } catch (err) {
                 console.error("Gagal mengambil webhook " + keyName + " dari Supabase:", err);
                 return null;
+            }
+        }
+
+        async function sendDiscordLog(title, colorHex, statusLabel, tanggal, waktu, targetKey = "absen") {
+            if (!loggedInUser) return;
+
+            const webhookUrl = await getWebhookUrl(targetKey);
+            if (!webhookUrl) {
+                console.warn(`Webhook '${targetKey}' belum tersedia di tabel app_webhooks.`);
+                return;
+            }
+
+            const discordText = loggedInUser.discord_id
+                ? `<@${loggedInUser.discord_id}> (${loggedInUser.nama_discord})`
+                : (loggedInUser.nama_discord || "-");
+
+            const payload = {
+                username: "Triad Handler Bot",
+                embeds: [{
+                    title: title,
+                    color: parseInt(colorHex.replace("#", ""), 16),
+                    fields: [
+                        { name: "Nama IC", value: loggedInUser.nama_ic || "-", inline: false },
+                        { name: "Discord", value: discordText, inline: false },
+                        { name: "Steam Hex", value: loggedInUser.steam_hex || "-", inline: false },
+                        { name: "Status", value: statusLabel, inline: true },
+                        { name: "Tanggal", value: tanggal, inline: true },
+                        { name: "Waktu", value: `${waktu} WIB`, inline: true }
+                    ],
+                    timestamp: new Date().toISOString()
+                }]
+            };
+
+            try {
+                const res = await fetch(webhookUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    console.error("Respon webhook Discord gagal:", res.status);
+                }
+            } catch (err) {
+                console.error("Gagal mengirim log ke Discord:", err);
             }
         }
 
@@ -736,7 +787,6 @@
             setClockButtonLock(document.getElementById("btnClockOut"), true);
 
             try {
-                // Cek record paling akhir milik user pada hari ini
                 const { data: latestRows, error: checkErr } = await db
                     .from('attendance')
                     .select('id, status, waktu, created_at')
@@ -771,6 +821,7 @@
 
                 if (error) throw error;
 
+                await sendDiscordLog("CLOCK-IN", "#10b981", "Clock-In", tglHariIni, waktu, "absen");
                 await loadRekapDataByFilter();
                 showPopupAlert(
                     "Clock-In Berhasil",
@@ -820,6 +871,7 @@
 
                 if (error) throw error;
 
+                await sendDiscordLog("CLOCK-OUT", "#ef4444", "Clock-Out", tglHariIni, waktu, "absen");
                 await loadRekapDataByFilter();
                 showPopupAlert("Clock-Out Berhasil", `Clock-Out Anda pada ${tglHariIni} pukul ${waktu} WIB telah tercatat.`, "success");
             } catch (err) {
@@ -876,6 +928,7 @@
 
                 if (insertErr) throw insertErr;
 
+                await sendDiscordLog("LIBUR KONTRAK", "#f59e0b", "Libur Kontrak", targetTanggal, waktu, "cuti");
                 await loadRekapDataByFilter();
                 showPopupAlert("Libur Tercatat", `Jatah libur untuk ${labelWaktu} (${targetTanggal}) berhasil dicatat.`, "success");
             } catch (err) {
@@ -999,29 +1052,63 @@
         }
 
         async function triggerAlert(code) {
-            const webhookUrl = await getWebhookUrl(`alert_${code}`);
-            if (!webhookUrl) {
-                showPopupAlert("Webhook Tidak Ditemukan", `Konfigurasi webhook untuk alert_${code} belum tersedia di database.`, "error");
+            if (getWeekdayWIB() === 'Sat') {
+                showPopupAlert("Libur Sabtu", "Hari Sabtu tidak ada pengiriman alert.", "error");
                 return;
             }
+
+            const webhookUrl = await getWebhookUrl("alert");
+            if (!webhookUrl) {
+                showPopupAlert("Webhook Kosong", "URL webhook 'alert' belum tersedia di tabel app_webhooks.", "error");
+                return;
+            }
+
+            const payloads = {
+                '1930': {
+                    username: "Bapak Pemarah",
+                    content: `# Woi bro-bro sekalian! 📢 @everyone\n30 menit lagi aktivitas kota kita mulai (Pukul 20.00). Yang belum siap-siap, yuk bersiap merapat ya! 🔥`
+                },
+                '1950': {
+                    username: "Bapak Tukang Data",
+                    embeds: [{
+                        title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (19:50)",
+                        description: "Yuk persiapkan diri kalian, sebentar lagi jam 20.00 WIB kita mulai berRP.",
+                        color: 16776960
+                    }]
+                },
+                '2010': {
+                    username: "Triad Handler Bot",
+                    embeds: [{
+                        title: "📌 PENGINGATAN SHIFT AKTIF (20:10)",
+                        description: "Shift sudah berjalan 10 menit. Pastikan yang sudah masuk kota segera melakukan Clock-In.",
+                        color: 3447003
+                    }]
+                },
+                '2250': {
+                    username: "Bapak Dante",
+                    content: `# ⏰ **10 MENIT LAGI MENUJU FREE TIME / ISTIRAHAT (22:50)** @everyone\nBersiap-siap sebentar lagi masuk jam Freetime ya kawan-kawan!`
+                },
+                '2300': {
+                    username: "Ibuk Comel",
+                    content: `# 🎉 **JADWAL RP KITA BERAKHIR (23:00)** @everyone\nTerima kasih banyak atas kerja keras dan dedikasinya!\n# Jangan lupa istirahat ya!`
+                }
+            };
+
+            const payload = payloads[code];
+            if (!payload) return;
 
             try {
                 const res = await fetch(webhookUrl, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        alert_code: code,
-                        tanggal: getTodayWIB(),
-                        waktu: getTimeWIB(),
-                        triggered_by: loggedInUser ? loggedInUser.nama_ic : "Admin"
-                    })
+                    body: JSON.stringify(payload)
                 });
 
                 if (!res.ok) throw new Error("HTTP " + res.status);
-                showPopupAlert("Alert Terkirim", `Trigger alert ${code} berhasil dikirim.`, "success");
+                showPopupAlert("Alert Terkirim", `Uji coba alert ${code} berhasil dikirim ke Discord.`, "success");
             } catch (err) {
                 console.error("Gagal mengirim webhook alert:", err);
-                showPopupAlert("Gagal Kirim Alert", "Tidak dapat mengirim webhook alert.", "error");
+                showPopupAlert("Gagal Kirim Alert", "Tidak dapat mengirim webhook alert ke Discord.", "error");
             }
         }
     </script>
