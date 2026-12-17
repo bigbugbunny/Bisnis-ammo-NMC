@@ -535,7 +535,7 @@
             }
         }
 
-        async function sendDiscordLog(title, colorHex, statusLabel, tanggal, waktu, targetKey = "absen") {
+        async function sendDiscordLog(title, colorHex, statusLabel, tanggal, waktu, targetKey = "info") {
             if (!loggedInUser) return;
 
             const webhookUrl = await getWebhookUrl(targetKey);
@@ -821,7 +821,7 @@
 
                 if (error) throw error;
 
-                await sendDiscordLog("CLOCK-IN", "#10b981", "Clock-In", tglHariIni, waktu, "absen");
+                await sendDiscordLog("CLOCK-IN", "#10b981", "Clock-In", tglHariIni, waktu, "info");
                 await loadRekapDataByFilter();
                 showPopupAlert(
                     "Clock-In Berhasil",
@@ -871,7 +871,7 @@
 
                 if (error) throw error;
 
-                await sendDiscordLog("CLOCK-OUT", "#ef4444", "Clock-Out", tglHariIni, waktu, "absen");
+                await sendDiscordLog("CLOCK-OUT", "#ef4444", "Clock-Out", tglHariIni, waktu, "info");
                 await loadRekapDataByFilter();
                 showPopupAlert("Clock-Out Berhasil", `Clock-Out Anda pada ${tglHariIni} pukul ${waktu} WIB telah tercatat.`, "success");
             } catch (err) {
