@@ -1083,6 +1083,16 @@
             }).join("\n");
         }
 
+        function formatSemuaAnggotaLines(members) {
+            if (!members || members.length === 0) {
+                return "Belum ada data anggota terdaftar.";
+            }
+            return members.map(m => {
+                const mention = m.discord_id ? `<@${m.discord_id}>` : (m.nama_discord || "-");
+                return `• ${m.nama_ic || "-"} (${mention})`;
+            }).join("\n");
+        }
+
         async function triggerAlert(code) {
             if (getWeekdayWIB() === 'Sat') {
                 showPopupAlert("Libur Sabtu", "Hari Sabtu tidak ada pengiriman alert.", "error");
@@ -1100,7 +1110,11 @@
                 await loadDaftarAnggotaFromDB();
             }
 
-            const belumAbsen = (code === '1950' || code === '2010')
+            const daftarSemuaAnggotaText = (code === '1950')
+                ? formatSemuaAnggotaLines(daftarAnggota)
+                : "";
+
+            const belumAbsen = (code === '2010')
                 ? await getBelumAbsenListWIB(getTodayWIB())
                 : [];
             const daftarBelumAbsenText = formatBelumAbsenLines(belumAbsen);
@@ -1115,7 +1129,7 @@
                     username: "Bapak Tukang Data",
                     embeds: [{
                         title: "⚠️ 10 MENIT LAGI KITA MASUK KOTA (19:50)",
-                        description: `Yuk persiapkan diri kalian, sebentar lagi jam 20.00 WIB kita mulai berRP.\n\n**Daftar Anggota Yang Belum Absen:**\n${daftarBelumAbsenText}`,
+                        description: `Yuk persiapkan diri kalian, sebentar lagi jam 20.00 WIB kita mulai berRP.\n\n**Daftar Anggota:**\n${daftarSemuaAnggotaText}`,
                         color: 16776960,
                         timestamp: new Date().toISOString()
                     }],
