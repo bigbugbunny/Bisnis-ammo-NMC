@@ -163,7 +163,7 @@
             <span class="text-uppercase text-gray-400 text-[10px] font-bold tracking-widest">Waktu Server Saat Ini (WIB)</span>
             <div id="clock" class="text-5xl font-black text-red-500 my-2 font-mono drop-shadow-[0_0_15px_rgba(239,68,68,0.4)]">00:00:00</div>
             <span class="px-3 py-1 bg-red-950/60 border border-red-800/50 text-amber-400 text-xs font-bold rounded-full inline-block">Jadwal Alert: 19:30, 19:50, 20:10, 22:50, 23:00 WIB</span>
-            <div class="text-[11px] text-gray-400 mt-2">🤖 Auto-Alert Aktif (Libur Hari Sabtu)</div>
+            <div class="text-[11px] text-gray-400 mt-2">🤖 Auto-Alert Aktif via GitHub Actions (Libur Hari Sabtu)</div>
         </div>
 
         <!-- STATUS REAL-TIME KEHADIRAN ANGGOTA -->
@@ -334,7 +334,6 @@
         let lastKnownMonthPrefix = getCurrentMonthPrefixWIB();
         let latestTodayRecord = null;
         let isProcessingAction = false;
-        const sentAutoAlerts = new Set(); // mencegah alert terkirim dobel di hari yang sama
 
         function getTodayWIB() {
             return new Intl.DateTimeFormat('en-CA', {
@@ -471,10 +470,8 @@
             if (isLeaveStatus(st)) {
                 setToggleClockStyle(btn, "leave", leaveHtml, true);
             } else if (isAttendanceStatus(st)) {
-                // Sudah Clock-In -> tombol otomatis menjadi CLOCK-OUT
                 setToggleClockStyle(btn, "out", outHtml, false);
             } else {
-                // Sudah Clock-Out -> tombol kembali menjadi CLOCK-IN
                 setToggleClockStyle(btn, "in", inHtml, false);
             }
         }
@@ -500,28 +497,6 @@
             if (currentMonth !== lastKnownMonthPrefix) {
                 lastKnownMonthPrefix = currentMonth;
                 loadRekapDataByFilter();
-            }
-
-            // --- AUTO-ALERT OTOMATIS (Libur Hari Sabtu) ---
-            if (getWeekdayWIB() !== 'Sat') {
-                const hhmm = nowStr.slice(0, 5); // format "HH:MM"
-                const sec = nowStr.slice(6, 8);
-                const today = getTodayWIB();
-                const scheduleMap = {
-                    '19:30': '1930',
-                    '19:50': '1950',
-                    '20:10': '2010',
-                    '22:50': '2250',
-                    '01:00': '0100'
-                };
-                const alertCode = scheduleMap[hhmm];
-                if (alertCode && sec === '00') {
-                    const key = `${today}_${alertCode}`;
-                    if (!sentAutoAlerts.has(key)) {
-                        sentAutoAlerts.add(key);
-                        triggerAlert(alertCode);
-                    }
-                }
             }
 
             if (loggedInUser) {
