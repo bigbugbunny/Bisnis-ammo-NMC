@@ -191,13 +191,13 @@ function getWibParts(date = new Date()) {
 
 function matchScheduleWindow(hour, minute) {
     const currentTotal = hour * 60 + minute;
-    // Toleransi diperlebar jadi 25 menit agar tetap terkirim walau runner GitHub Actions telat start
+    // Toleransi 5 menit per jadwal (presisi & tanpa tumpang tindih)
     const schedules = [
-        { code: '1930', target: 19 * 60 + 30, window: 25 },
-        { code: '1950', target: 19 * 60 + 50, window: 25 },
-        { code: '2010', target: 20 * 60 + 10, window: 25 },
-        { code: '2250', target: 22 * 60 + 50, window: 25 },
-        { code: '2300', target: 23 * 60 + 0,  window: 25 }
+        { code: '1930', target: 19 * 60 + 30, window: 5 }, // 19:30 - 19:34
+        { code: '1950', target: 19 * 60 + 50, window: 5 }, // 19:50 - 19:54
+        { code: '2010', target: 20 * 60 + 10, window: 5 }, // 20:10 - 20:14
+        { code: '2250', target: 22 * 60 + 50, window: 5 }, // 22:50 - 22:54
+        { code: '2300', target: 23 * 60 + 0,  window: 5 }  // 23:00 - 23:04
     ];
 
     return schedules.find(s => currentTotal >= s.target && currentTotal < s.target + s.window) || null;
