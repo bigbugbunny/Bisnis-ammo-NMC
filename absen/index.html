@@ -163,7 +163,7 @@
             <span class="text-uppercase text-gray-400 text-[10px] font-bold tracking-widest">Waktu Server Saat Ini (WIB)</span>
             <div id="clock" class="text-5xl font-black text-red-500 my-2 font-mono drop-shadow-[0_0_15px_rgba(239,68,68,0.4)]">00:00:00</div>
             <span class="px-3 py-1 bg-red-950/60 border border-red-800/50 text-amber-400 text-xs font-bold rounded-full inline-block">Jadwal Alert: 19:30, 19:50, 20:10, 22:50, 23:00 WIB</span>
-            <div class="text-[11px] text-gray-400 mt-2">🤖 Auto-Alert Aktif via GitHub Actions (Libur Hari Sabtu)</div>
+            <div class="text-[11px] text-gray-400 mt-2">🤖 Auto-Alert Aktif via Browser &amp; GitHub Actions (Libur Hari Sabtu)</div>
         </div>
 
         <!-- STATUS REAL-TIME KEHADIRAN ANGGOTA -->
@@ -1085,16 +1085,16 @@
             }).join("\n");
         }
 
-        async function triggerAlert(code) {
+        async function triggerAlert(code, silent = false) {
             if (getWeekdayWIB() === 'Sat') {
-                showPopupAlert("Libur Sabtu", "Hari Sabtu tidak ada pengiriman alert.", "error");
+                if (!silent) showPopupAlert("Libur Sabtu", "Hari Sabtu tidak ada pengiriman alert.", "error");
                 return;
             }
 
             const webhookKey = (code === '2010') ? "info" : "alert";
             const webhookUrl = await getWebhookUrl(webhookKey);
             if (!webhookUrl) {
-                showPopupAlert("Webhook Kosong", `URL webhook '${webhookKey}' belum tersedia di tabel app_webhooks.`, "error");
+                if (!silent) showPopupAlert("Webhook Kosong", `URL webhook '${webhookKey}' belum tersedia di tabel app_webhooks.`, "error");
                 return;
             }
 
@@ -1160,12 +1160,54 @@
                 });
 
                 if (!res.ok) throw new Error("HTTP " + res.status);
-                showPopupAlert("Alert Terkirim", `Alert ${code} berhasil dikirim ke channel (${webhookKey}).`, "success");
+                if (!silent) showPopupAlert("Alert Terkirim", `Alert ${code} berhasil dikirim ke channel (${webhookKey}).`, "success");
             } catch (err) {
                 console.error("Gagal mengirim webhook alert:", err);
-                showPopupAlert("Gagal Kirim Alert", "Tidak dapat mengirim webhook alert ke Discord.", "error");
+                if (!silent) showPopupAlert("Gagal Kirim Alert", "Tidak dapat mengirim webhook alert ke Discord.", "error");
             }
         }
+
+        // Auto-Alert Lokal dari Browser (Sinkron dengan tabel alert_locks Supabase agar tidak dobel)
+        let isCheckingLocalAlert = false;
+        setInterval(async () => {
+            if (isCheckingLocalAlert || getWeekdayWIB() === 'Sat') return;
+
+            const timeNow = getTimeWIB().slice(0, 5); // Format HH:MM
+            const targetMap = {
+                "19:30": "1930",
+                "19:50": "1950",
+                "20:10": "2010",
+                "22:50": "2250",
+                "23:00": "2300"
+            };
+
+            const code = targetMap[timeNow];
+            if (!code) return;
+
+            isCheckingLocalAlert = true;
+            try {
+                const lockKey = `${getTodayWIB()}_${code}`;
+                const { data: existing } = await db
+                    .from('alert_locks')
+                    .select('lock_key')
+                    .eq('lock_key', lockKey)
+                    .maybeSingle();
+
+                if (!existing) {
+                    const { error: lockErr } = await db
+                        .from('alert_locks')
+                        .insert([{ lock_key: lockKey, triggered_at: new Date().toISOString() }]);
+
+                    if (!lockErr) {
+                        await triggerAlert(code, true);
+                    }
+                }
+            } catch (err) {
+                console.error("Gagal cek auto-alert lokal:", err);
+            } finally {
+                isCheckingLocalAlert = false;
+            }
+        }, 15000);
     </script>
 </body>
 </html>
