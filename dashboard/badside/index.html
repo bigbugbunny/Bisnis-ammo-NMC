@@ -777,13 +777,19 @@
           <div>
             <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Nama Barang</label>
             <select id="vaultItemName" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-blue-400">
-              <optgroup label="Bahan Ammo Baru"><option value="Aluminium">Aluminium</option><option value="Copper">Copper</option><option value="Emas">Emas</option><option value="Metal Scrap">Metal Scrap</option><option value="Steel">Steel</option><option value="Barang Recycle">Barang Recycle</option><option value="Blueprint Ammo">Blueprint Ammo</option></optgroup>
-              <optgroup label="Box Ammo Baru"><option value="Box Ammo 45">Box Ammo 45</option><option value="Box Ammo 9">Box Ammo 9</option></optgroup>
-              <optgroup label="Bahan Dasar & Lainnya"><option value="Iron">Iron</option><option value="Carbon">Carbon</option><option value="Glass">Glass</option><option value="Rubber">Rubber</option><option value="Plastik">Plastik</option><option value="Box Recycle">Box Recycle</option></optgroup>
-              <optgroup label="Pack Ammo"><option value="Pack Ammo 38MM">Pack Ammo 38MM</option><option value="Pack Ammo 44MM">Pack Ammo 44MM</option><option value="Pack Ammo 9MM">Pack Ammo 9MM</option><option value="Pack Ammo 50AE">Pack Ammo 50AE</option></optgroup>
-              <optgroup label="Butiran Ammo"><option value="Ammo 38MM">Ammo 38MM</option><option value="Ammo 44MM">Ammo 44MM</option><option value="Ammo 9MM">Ammo 9MM</option><option value="Ammo 50AE">Ammo 50AE</option></optgroup>
-              <optgroup label="Barham"><option value="Kecubung">Kecubung</option><option value="Jamur">Jamur</option><option value="Weed">Weed</option><option value="Joint">Joint</option></optgroup>
-              <optgroup label="Senjata, Vest & Item"><option value="Lockpick">Lockpick</option><option value="Vest">Vest</option><option value="Senjata DA">Senjata DA</option><option value="Senjata P50">Senjata P50</option><option value="Senjata TAC9">Senjata TAC9</option><option value="Senjata Ceramic">Senjata Ceramic</option><option value="Senjata Micro SMG">Senjata Micro SMG</option><option value="Senjata Mini SMG">Senjata Mini SMG</option><option value="Senjata Revolver Mk2">Senjata Revolver Mk2</option></optgroup>
+              <optgroup label="Bahan Ammo Baru">
+                <option value="Aluminium">Aluminium</option>
+                <option value="Copper">Copper</option>
+                <option value="Emas">Emas</option>
+                <option value="Metal Scrap">Metal Scrap</option>
+                <option value="Steel">Steel</option>
+                <option value="Barang Recycle">Barang Recycle</option>
+                <option value="Blueprint Ammo">Blueprint Ammo</option>
+              </optgroup>
+              <optgroup label="Box Ammo Baru">
+                <option value="Box Ammo 45">Box Ammo 45</option>
+                <option value="Box Ammo 9">Box Ammo 9</option>
+              </optgroup>
             </select>
           </div>
           <div><label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Aksi & Qty</label><div class="flex gap-2"><select id="vaultAction" class="bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-blue-400 text-sm"><option value="ADD">Masuk (+)</option><option value="SUB">Keluar (-)</option><option value="SET">Set</option></select><input type="number" id="vaultQty" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-blue-400" placeholder="0"></div></div>
@@ -1069,7 +1075,15 @@
 
     window.addEventListener('popstate', () => {
       const params = new URLSearchParams(window.location.search);
-      const modul = params.get('modul');
+      let modul = params.get('modul');
+
+      if (!modul) {
+        const pathParts = window.location.pathname.split('/').filter(Boolean);
+        const lastPart = pathParts[pathParts.length - 1];
+        if (lastPart && lastPart !== 'badside' && lastPart !== 'badside.html' && lastPart !== 'badside_2.html' && lastPart !== 'dashboard') {
+          modul = lastPart.toLowerCase();
+        }
+      }
 
       if (!modul) {
         tampilkanBagianAktif('mainMenu');
@@ -1144,13 +1158,15 @@
     }
 
     const defaultVaultStock = {
-      "Aluminium": 0, "Copper": 0, "Emas": 0, "Metal Scrap": 0, "Steel": 0, "Barang Recycle": 0, "Blueprint Ammo": 0,
-      "Box Ammo 45": 0, "Box Ammo 9": 0,
-      "Iron": 0, "Carbon": 0, "Glass": 0, "Rubber": 0, "Plastik": 0, "Box Recycle": 0,
-      "Pack Ammo 38MM": 0,"Pack Ammo 44MM": 0, "Pack Ammo 9MM": 0, "Pack Ammo 50AE": 0,
-      "Ammo 38MM": 0, "Ammo 44MM": 0, "Ammo 9MM": 0, "Ammo 50AE": 0,
-      "Kecubung": 0, "Jamur": 0, "Weed": 0, "Joint": 0,
-      "Lockpick": 0, "Vest": 0, "Senjata DA": 0, "Senjata P50": 0, "Senjata TAC9": 0, "Senjata Ceramic": 0, "Senjata Micro SMG": 0, "Senjata Mini SMG": 0, "Senjata Revolver Mk2": 0
+      "Aluminium": 0,
+      "Copper": 0,
+      "Emas": 0,
+      "Metal Scrap": 0,
+      "Steel": 0,
+      "Barang Recycle": 0,
+      "Blueprint Ammo": 0,
+      "Box Ammo 45": 0,
+      "Box Ammo 9": 0
     };
 
     const ammoNewRecipes = {
@@ -1184,7 +1200,12 @@
     db.ref('nmc_data').on('value', (snapshot) => {
       const data = snapshot.val();
       if (data) {
-        vaultStock = { ...defaultVaultStock, ...(data.inventory || {}) };
+        const rawInv = data.inventory || {};
+        const filteredInv = { ...defaultVaultStock };
+        Object.keys(defaultVaultStock).forEach((key) => {
+          filteredInv[key] = Number(rawInv[key] ?? 0);
+        });
+        vaultStock = filteredInv;
         vaultHistory = data.history || [];
         businessHistory = data.business || [];
         beliWargaHistory = data.beli_warga || [];
@@ -1213,8 +1234,12 @@
     });
 
     function saveDataToCloud() {
+      const cleanInventory = {};
+      Object.keys(defaultVaultStock).forEach((key) => {
+        cleanInventory[key] = Number(vaultStock[key] ?? 0);
+      });
       db.ref('nmc_data').set({
-        inventory: vaultStock,
+        inventory: cleanInventory,
         history: vaultHistory,
         business: businessHistory,
         beli_warga: beliWargaHistory,
@@ -1829,7 +1854,7 @@
 
         let statusBadge = item.status === "Aktif" ? 
           `<span onclick="toggleMemberStatus('${name}')" class="cursor-pointer bg-green-500/20 text-green-400 px-3 py-1 rounded-full text-xs font-bold border border-green-500/30 hover:bg-green-500/30">Aktif ✅</span>` : 
-          `<span onclick="toggleMemberStatus('${name}')" class="cursor-pointer bg-red-500/20 text-red-400 px-3 py-1 rounded-full text-xs font-bold border border-green-500/30 hover:bg-green-500/30">Inactive ❌</span>`;
+          `<span onclick="toggleMemberStatus('${name}')" class="cursor-pointer bg-red-500/20 text-red-400 px-3 py-1 rounded-full text-xs font-bold border border-red-500/30 hover:bg-red-500/30">Inactive ❌</span>`;
 
         let actionCol = currentUserRole === "editor" ? 
           `<td class="p-3 text-center editor-only"><button onclick="removeClubMember('${name}')" class="text-red-400 hover:text-red-300 p-2 cursor-pointer"><i class="fa-solid fa-trash"></i></button></td>` : '';
@@ -2429,7 +2454,48 @@
       });
     }
 
-    function copySummary() { showCustomAlert("Ringkasan berhasil disalin!"); }
+    function copySummary() {
+      const group = groupsData[currentGroupKey];
+      const groupName = group ? group.name : '-';
+      let text = `📋 **RINGKASAN TRANSAKSI PARTNER (${groupName.toUpperCase()})**\n\n`;
+
+      text += `🛒 **Penjualan Ammo:**\n`;
+      let totalAmmo = 0;
+      let hasAmmo = false;
+      document.querySelectorAll("#ammoRowsContainer > div").forEach(r => {
+        const t = r.querySelector(".ammo-type-select").value;
+        const q = parseFloat(r.querySelector(".ammo-qty-input").value) || 0;
+        if (q > 0 && group && group.ammo) {
+          hasAmmo = true;
+          const tot = (group.ammo[t] || 0) * q;
+          totalAmmo += tot;
+          text += `• ${t} x${q} Pack = Rp ${tot.toLocaleString('id-ID')}\n`;
+        }
+      });
+      if (!hasAmmo) text += `• -\n`;
+      text += `Total Tagihan Ammo: Rp ${totalAmmo.toLocaleString('id-ID')}\n\n`;
+
+      text += `🔫 **Pembelian / Layanan:**\n`;
+      let totalItem = 0;
+      let hasItem = false;
+      document.querySelectorAll("#itemRowsContainer > div").forEach(r => {
+        const t = r.querySelector(".item-type-select").value;
+        const q = parseFloat(r.querySelector(".item-qty-input").value) || 0;
+        const d = group && group.items ? group.items[t] : null;
+        if (q > 0 && d) {
+          hasItem = true;
+          const tot = d.isRate ? q * d.price : d.price * q;
+          totalItem += tot;
+          text += `• ${t} x${q} = Rp ${tot.toLocaleString('id-ID')}\n`;
+        }
+      });
+      if (!hasItem) text += `• -\n`;
+      text += `Total Pembelian / Fee: Rp ${totalItem.toLocaleString('id-ID')}\n`;
+
+      navigator.clipboard.writeText(text)
+        .then(() => showCustomAlert("Ringkasan transaksi gabungan berhasil disalin ke clipboard!"))
+        .catch(() => showCustomAlert("Gagal menyalin ringkasan ke clipboard.", "error"));
+    }
 
     calcBahan();
   </script>
