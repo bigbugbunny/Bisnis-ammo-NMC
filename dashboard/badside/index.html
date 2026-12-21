@@ -354,7 +354,7 @@
             <div>
               <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Tipe Box Ammo</label>
               <select id="craftAmmoType" onchange="calcBahan()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white font-bold focus:outline-none focus:border-amber-400">
-                <option value="45">Box Ammo .45 (45 Alum, 15 Emas, 60 Scrap, 35 Steel, 1 BP)</option>
+                <option value="45">Box Ammo 45 (45 Alum, 15 Emas, 60 Scrap, 35 Steel, 1 BP)</option>
                 <option value="9">Box Ammo 9 (35 Copper, 10 Emas, 40 Scrap, 25 Steel, 1 BP)</option>
               </select>
             </div>
@@ -442,7 +442,7 @@
           <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4">
             <h2 class="text-lg font-bold text-amber-400 flex items-center justify-between">
               <span><i class="fa-solid fa-scale-balanced"></i> Perbandingan Modal & Kebutuhan Bahan</span>
-              <span id="badgeCraftAmmo" class="text-xs bg-amber-500/20 text-amber-300 px-3 py-1 rounded-full border border-amber-500/30">Box Ammo .45 x1 Box</span>
+              <span id="badgeCraftAmmo" class="text-xs bg-amber-500/20 text-amber-300 px-3 py-1 rounded-full border border-amber-500/30">Box Ammo 45 x1 Box</span>
             </h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800">
@@ -634,17 +634,18 @@
             <thead>
               <tr class="border-b border-slate-700 text-xs text-gray-400 uppercase">
                 <th class="p-3">Nama Anggota</th>
-                <th class="p-3 text-right">Iron 🔩</th>
-                <th class="p-3 text-right">Carbon ⬛</th>
-                <th class="p-3 text-right">Glass 🧊</th>
-                <th class="p-3 text-right">Rubber 🛞</th>
-                <th class="p-3 text-right">Plastik 🧪</th>
+                <th class="p-3 text-right">Aluminium</th>
+                <th class="p-3 text-right">Copper</th>
+                <th class="p-3 text-right">Emas</th>
+                <th class="p-3 text-right">Metal Scrap</th>
+                <th class="p-3 text-right">Steel</th>
+                <th class="p-3 text-right">Barang Recycle</th>
                 <th class="p-3 text-center">Status</th>
                 <th class="p-3 text-center editor-only">Aksi</th>
               </tr>
             </thead>
             <tbody id="setoranTableBody" class="divide-y divide-slate-800 text-sm">
-              <tr><td colspan="8" class="p-4 text-center text-gray-500">Memuat data...</td></tr>
+              <tr><td colspan="9" class="p-4 text-center text-gray-500">Memuat data...</td></tr>
             </tbody>
           </table>
         </div>
@@ -688,7 +689,7 @@
               <div class="md:col-span-4">
                 <select class="row-item w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none">
                   <optgroup label="Bahan Ammo Baru"><option value="Aluminium">Aluminium</option><option value="Copper">Copper</option><option value="Emas">Emas</option><option value="Metal Scrap">Metal Scrap</option><option value="Steel">Steel</option><option value="Barang Recycle">Barang Recycle</option><option value="Blueprint Ammo">Blueprint Ammo</option></optgroup>
-                  <optgroup label="Box Ammo Baru"><option value="Box Ammo .45">Box Ammo .45</option><option value="Box Ammo 9">Box Ammo 9</option></optgroup>
+                  <optgroup label="Box Ammo Baru"><option value="Box Ammo 45">Box Ammo 45</option><option value="Box Ammo 9">Box Ammo 9</option></optgroup>
                   <optgroup label="Bahan Dasar"><option value="Iron">Iron</option><option value="Carbon">Carbon</option><option value="Glass">Glass</option><option value="Rubber">Rubber</option><option value="Plastik">Plastik</option><option value="Box Recycle">Box Recycle</option></optgroup>
                   <optgroup label="Pack Ammo"><option value="Pack Ammo 50AE">Pack Ammo 50AE</option><option value="Pack Ammo 9MM">Pack Ammo 9MM</option><option value="Pack Ammo 38MM">Pack Ammo 38MM</option><option value="Pack Ammo 44MM">Pack Ammo 44MM</option></optgroup>
                   <optgroup label="Barham"><option value="Kecubung">Kecubung</option><option value="Jamur">Jamur</option><option value="Weed">Weed</option><option value="Joint">Joint</option></optgroup>
@@ -777,7 +778,7 @@
             <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Nama Barang</label>
             <select id="vaultItemName" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-blue-400">
               <optgroup label="Bahan Ammo Baru"><option value="Aluminium">Aluminium</option><option value="Copper">Copper</option><option value="Emas">Emas</option><option value="Metal Scrap">Metal Scrap</option><option value="Steel">Steel</option><option value="Barang Recycle">Barang Recycle</option><option value="Blueprint Ammo">Blueprint Ammo</option></optgroup>
-              <optgroup label="Box Ammo Baru"><option value="Box Ammo .45">Box Ammo .45</option><option value="Box Ammo 9">Box Ammo 9</option></optgroup>
+              <optgroup label="Box Ammo Baru"><option value="Box Ammo 45">Box Ammo 45</option><option value="Box Ammo 9">Box Ammo 9</option></optgroup>
               <optgroup label="Bahan Dasar & Lainnya"><option value="Iron">Iron</option><option value="Carbon">Carbon</option><option value="Glass">Glass</option><option value="Rubber">Rubber</option><option value="Plastik">Plastik</option><option value="Box Recycle">Box Recycle</option></optgroup>
               <optgroup label="Pack Ammo"><option value="Pack Ammo 38MM">Pack Ammo 38MM</option><option value="Pack Ammo 44MM">Pack Ammo 44MM</option><option value="Pack Ammo 9MM">Pack Ammo 9MM</option><option value="Pack Ammo 50AE">Pack Ammo 50AE</option></optgroup>
               <optgroup label="Butiran Ammo"><option value="Ammo 38MM">Ammo 38MM</option><option value="Ammo 44MM">Ammo 44MM</option><option value="Ammo 9MM">Ammo 9MM</option><option value="Ammo 50AE">Ammo 50AE</option></optgroup>
@@ -800,7 +801,7 @@
         <h2 class="text-lg font-bold text-cyan-400 flex items-center gap-2"><i class="fa-solid fa-gauge-high"></i> Radar Kapasitas Produksi & Rekomendasi Eksekusi</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
-            <div class="text-xs text-gray-400">Kapasitas Craft Saat Ini (Box Ammo .45)</div>
+            <div class="text-xs text-gray-400">Kapasitas Craft Saat Ini (Box Ammo 45)</div>
             <div id="radarCap45" class="text-2xl font-black text-amber-400 mt-1">0 Box</div>
           </div>
           <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
@@ -1144,7 +1145,7 @@
 
     const defaultVaultStock = {
       "Aluminium": 0, "Copper": 0, "Emas": 0, "Metal Scrap": 0, "Steel": 0, "Barang Recycle": 0, "Blueprint Ammo": 0,
-      "Box Ammo .45": 0, "Box Ammo 9": 0,
+      "Box Ammo 45": 0, "Box Ammo 9": 0,
       "Iron": 0, "Carbon": 0, "Glass": 0, "Rubber": 0, "Plastik": 0, "Box Recycle": 0,
       "Pack Ammo 38MM": 0,"Pack Ammo 44MM": 0, "Pack Ammo 9MM": 0, "Pack Ammo 50AE": 0,
       "Ammo 38MM": 0, "Ammo 44MM": 0, "Ammo 9MM": 0, "Ammo 50AE": 0,
@@ -1153,7 +1154,7 @@
     };
 
     const ammoNewRecipes = {
-      "45": { name: "Box Ammo .45", Aluminium: 45, Emas: 15, "Metal Scrap": 60, Steel: 35, "Blueprint Ammo": 1 },
+      "45": { name: "Box Ammo 45", Aluminium: 45, Emas: 15, "Metal Scrap": 60, Steel: 35, "Blueprint Ammo": 1 },
       "9": { name: "Box Ammo 9", Copper: 35, Emas: 10, "Metal Scrap": 40, Steel: 25, "Blueprint Ammo": 1 }
     };
 
@@ -1294,7 +1295,15 @@
       if (!ref[activePeriod]) ref[activePeriod] = {};
       if (ref[activePeriod][name]) { showCustomAlert("Anggota sudah ada di daftar!", "error"); return; }
 
-      ref[activePeriod][name] = { iron: 0, carbon: 0, glass: 0, rubber: 0, plastik: 0, lunas: false };
+      ref[activePeriod][name] = {
+        aluminium: 0,
+        copper: 0,
+        emas: 0,
+        metal_scrap: 0,
+        steel: 0,
+        barang_recycle: 0,
+        lunas: false
+      };
       saveDataToCloud();
       document.getElementById("newMemberName").value = "";
       renderSetoranTable();
@@ -1303,7 +1312,17 @@
     function updateSetoranBahan(name, bahan, val) {
       const num = parseInt(val) || 0;
       const ref = getCurrentSetoranRef();
-      if (!ref[activePeriod][name]) ref[activePeriod][name] = { iron: 0, carbon: 0, glass: 0, rubber: 0, plastik: 0, lunas: false };
+      if (!ref[activePeriod][name]) {
+        ref[activePeriod][name] = {
+          aluminium: 0,
+          copper: 0,
+          emas: 0,
+          metal_scrap: 0,
+          steel: 0,
+          barang_recycle: 0,
+          lunas: false
+        };
+      }
       ref[activePeriod][name][bahan] = num;
       saveDataToCloud();
     }
@@ -1334,7 +1353,7 @@
       const memberNames = Object.keys(currentList).sort((a, b) => a.localeCompare(b));
 
       if (memberNames.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-gray-500">Belum ada data setoran di ${activePeriod}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="p-4 text-center text-gray-500">Belum ada data setoran di ${activePeriod}.</td></tr>`;
         return;
       }
 
@@ -1349,13 +1368,14 @@
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-800/40 transition">
-            <td class="p-3 text-white font-bold">${name}</td>
-            <td class="p-3 text-right"><input type="number" value="${item.iron}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'iron', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-amber-400 font-bold text-sm focus:outline-none focus:border-red-500"></td>
-            <td class="p-3 text-right"><input type="number" value="${item.carbon}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'carbon', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-blue-400 font-bold text-sm focus:outline-none focus:border-red-500"></td>
-            <td class="p-3 text-right"><input type="number" value="${item.glass}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'glass', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-cyan-400 font-bold text-sm focus:outline-none focus:border-red-500"></td>
-            <td class="p-3 text-right"><input type="number" value="${item.rubber}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'rubber', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-purple-400 font-bold text-sm focus:outline-none focus:border-red-500"></td>
-            <td class="p-3 text-right"><input type="number" value="${item.plastik}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'plastik', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-emerald-400 font-bold text-sm focus:outline-none focus:border-red-500"></td>
-            <td class="p-3 text-center">${statusBadge}</td>
+            <td class="p-3 text-white font-bold whitespace-nowrap">${name}</td>
+            <td class="p-2 text-right"><input type="number" value="${item.aluminium || 0}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'aluminium', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-amber-400 font-bold text-xs focus:outline-none focus:border-red-500"></td>
+            <td class="p-2 text-right"><input type="number" value="${item.copper || 0}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'copper', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-orange-400 font-bold text-xs focus:outline-none focus:border-red-500"></td>
+            <td class="p-2 text-right"><input type="number" value="${item.emas || 0}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'emas', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-yellow-400 font-bold text-xs focus:outline-none focus:border-red-500"></td>
+            <td class="p-2 text-right"><input type="number" value="${item.metal_scrap || 0}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'metal_scrap', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-gray-300 font-bold text-xs focus:outline-none focus:border-red-500"></td>
+            <td class="p-2 text-right"><input type="number" value="${item.steel || 0}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'steel', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-blue-400 font-bold text-xs focus:outline-none focus:border-red-500"></td>
+            <td class="p-2 text-right"><input type="number" value="${item.barang_recycle || 0}" ${currentUserRole!=='editor'?'disabled':''} onchange="updateSetoranBahan('${name}', 'barang_recycle', this.value)" class="w-20 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-right text-cyan-400 font-bold text-xs focus:outline-none focus:border-red-500"></td>
+            <td class="p-3 text-center whitespace-nowrap">${statusBadge}</td>
             ${actionCol}
           </tr>`;
       });
@@ -1367,48 +1387,51 @@
 
       const ref = getCurrentSetoranRef();
       const currentList = ref[activePeriod] || {};
-      let totalIron = 0, totalCarbon = 0, totalGlass = 0, totalRubber = 0, totalPlastik = 0;
+      let totAlum = 0, totCopper = 0, totEmas = 0, totScrap = 0, totSteel = 0, totRecycle = 0;
 
       for (let name in currentList) {
         const item = currentList[name];
         if (item) {
-          totalIron += parseInt(item.iron || 0) || 0;
-          totalCarbon += parseInt(item.carbon || 0) || 0;
-          totalGlass += parseInt(item.glass || 0) || 0;
-          totalRubber += parseInt(item.rubber || 0) || 0;
-          totalPlastik += parseInt(item.plastik || 0) || 0;
+          totAlum += parseInt(item.aluminium || 0) || 0;
+          totCopper += parseInt(item.copper || 0) || 0;
+          totEmas += parseInt(item.emas || 0) || 0;
+          totScrap += parseInt(item.metal_scrap || 0) || 0;
+          totSteel += parseInt(item.steel || 0) || 0;
+          totRecycle += parseInt(item.barang_recycle || 0) || 0;
         }
       }
 
-      if (totalIron === 0 && totalCarbon === 0 && totalGlass === 0 && totalRubber === 0 && totalPlastik === 0) {
-        showCustomAlert("Seluruh bahan bernilai 0! Tidak ada data setoran untuk diproses.", "error"); 
+      if (totAlum === 0 && totCopper === 0 && totEmas === 0 && totScrap === 0 && totSteel === 0 && totRecycle === 0) {
+        showCustomAlert("Seluruh bahan ammo bernilai 0! Tidak ada data setoran untuk diproses.", "error"); 
         return;
       }
 
-      showCustomConfirm("PROSES & RESET DATA", `Sistem akan memasukkan total bahan ke Brankas, mengirim rekap ke Webhook Discord, lalu mengosongkan/reset data setoran ${activePeriod}. Lanjutkan?`, "PROSES SEKARANG", () => {
-        vaultStock["Iron"] = (vaultStock["Iron"] || 0) + totalIron;
-        vaultStock["Carbon"] = (vaultStock["Carbon"] || 0) + totalCarbon;
-        vaultStock["Glass"] = (vaultStock["Glass"] || 0) + totalGlass;
-        vaultStock["Rubber"] = (vaultStock["Rubber"] || 0) + totalRubber;
-        vaultStock["Plastik"] = (vaultStock["Plastik"] || 0) + totalPlastik;
+      showCustomConfirm("PROSES & RESET DATA", `Sistem akan memasukkan total bahan ammo ke Brankas, mengirim rekap ke Webhook Discord, lalu mengosongkan/reset data setoran ${activePeriod}. Lanjutkan?`, "PROSES SEKARANG", () => {
+        vaultStock["Aluminium"] = (vaultStock["Aluminium"] || 0) + totAlum;
+        vaultStock["Copper"] = (vaultStock["Copper"] || 0) + totCopper;
+        vaultStock["Emas"] = (vaultStock["Emas"] || 0) + totEmas;
+        vaultStock["Metal Scrap"] = (vaultStock["Metal Scrap"] || 0) + totScrap;
+        vaultStock["Steel"] = (vaultStock["Steel"] || 0) + totSteel;
+        vaultStock["Barang Recycle"] = (vaultStock["Barang Recycle"] || 0) + totRecycle;
 
         const timestamp = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         const authorName = `Setoran ${currentSetoranTab === 'harian' ? 'Harian Agenda' : 'Mingguan'} (${activePeriod})`;
 
-        if (totalIron > 0) vaultHistory.unshift({ id: Date.now() + 1, date: timestamp, item: "Iron", action: "ADD", diff: `+${totalIron}`, desc: `Setoran ${activePeriod}`, author: authorName });
-        if (totalCarbon > 0) vaultHistory.unshift({ id: Date.now() + 2, date: timestamp, item: "Carbon", action: "ADD", diff: `+${totalCarbon}`, desc: `Setoran ${activePeriod}`, author: authorName });
-        if (totalGlass > 0) vaultHistory.unshift({ id: Date.now() + 3, date: timestamp, item: "Glass", action: "ADD", diff: `+${totalGlass}`, desc: `Setoran ${activePeriod}`, author: authorName });
-        if (totalRubber > 0) vaultHistory.unshift({ id: Date.now() + 4, date: timestamp, item: "Rubber", action: "ADD", diff: `+${totalRubber}`, desc: `Setoran ${activePeriod}`, author: authorName });
-        if (totalPlastik > 0) vaultHistory.unshift({ id: Date.now() + 5, date: timestamp, item: "Plastik", action: "ADD", diff: `+${totalPlastik}`, desc: `Setoran ${activePeriod}`, author: authorName });
+        if (totAlum > 0) vaultHistory.unshift({ id: Date.now() + 1, date: timestamp, item: "Aluminium", action: "ADD", diff: `+${totAlum}`, desc: `Setoran ${activePeriod}`, author: authorName });
+        if (totCopper > 0) vaultHistory.unshift({ id: Date.now() + 2, date: timestamp, item: "Copper", action: "ADD", diff: `+${totCopper}`, desc: `Setoran ${activePeriod}`, author: authorName });
+        if (totEmas > 0) vaultHistory.unshift({ id: Date.now() + 3, date: timestamp, item: "Emas", action: "ADD", diff: `+${totEmas}`, desc: `Setoran ${activePeriod}`, author: authorName });
+        if (totScrap > 0) vaultHistory.unshift({ id: Date.now() + 4, date: timestamp, item: "Metal Scrap", action: "ADD", diff: `+${totScrap}`, desc: `Setoran ${activePeriod}`, author: authorName });
+        if (totSteel > 0) vaultHistory.unshift({ id: Date.now() + 5, date: timestamp, item: "Steel", action: "ADD", diff: `+${totSteel}`, desc: `Setoran ${activePeriod}`, author: authorName });
+        if (totRecycle > 0) vaultHistory.unshift({ id: Date.now() + 6, date: timestamp, item: "Barang Recycle", action: "ADD", diff: `+${totRecycle}`, desc: `Setoran ${activePeriod}`, author: authorName });
 
-        let text = `📋 **REKAP SETORAN BAHAN ${currentSetoranTab.toUpperCase()} (${activePeriod.toUpperCase()})**\n\n`;
+        let text = `📋 **REKAP SETORAN BAHAN AMMO ${currentSetoranTab.toUpperCase()} (${activePeriod.toUpperCase()})**\n\n`;
         for (let name in currentList) {
           const item = currentList[name];
           const status = item.lunas ? "Lunas ✅" : "Belum Lunas ❌";
-          text += `• **${name}** | Iron: ${item.iron} | Carbon: ${item.carbon} | Glass: ${item.glass} | Rubber: ${item.rubber} | Plastik: ${item.plastik} | [${status}]\n`;
+          text += `• **${name}** | Alum: ${item.aluminium || 0} | Copper: ${item.copper || 0} | Emas: ${item.emas || 0} | Scrap: ${item.metal_scrap || 0} | Steel: ${item.steel || 0} | Recycle: ${item.barang_recycle || 0} | [${status}]\n`;
         }
         text += `\n📊 **TOTAL KESELURUHAN DITERIMA BRANKAS:**\n`;
-        text += `• Iron: ${totalIron} | Carbon: ${totalCarbon} | Glass: ${totalGlass} | Rubber: ${totalRubber} | Plastik: ${totalPlastik}`;
+        text += `• Aluminium: ${totAlum} | Copper: ${totCopper} | Emas: ${totEmas} | Metal Scrap: ${totScrap} | Steel: ${totSteel} | Barang Recycle: ${totRecycle}`;
 
         db.ref('webhooks/setoran').once('value').then((snapshot) => {
           const webhookUrl = snapshot.val();
@@ -1426,7 +1449,7 @@
         renderVaultHistory();
         renderSetoranTable();
 
-        showCustomAlert(`Sukses! Setoran ${activePeriod} berhasil dimasukkan ke Brankas, dikirim ke Discord, dan data tabel otomatis di-reset.`);
+        showCustomAlert(`Sukses! Setoran bahan ammo ${activePeriod} berhasil dimasukkan ke Brankas, dikirim ke Discord, dan data tabel otomatis di-reset.`);
       });
     }
 
@@ -1462,7 +1485,7 @@
           <div class="md:col-span-4">
             <select class="row-item w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none">
               <optgroup label="Bahan Ammo Baru"><option value="Aluminium">Aluminium</option><option value="Copper">Copper</option><option value="Emas">Emas</option><option value="Metal Scrap">Metal Scrap</option><option value="Steel">Steel</option><option value="Barang Recycle">Barang Recycle</option><option value="Blueprint Ammo">Blueprint Ammo</option></optgroup>
-              <optgroup label="Box Ammo Baru"><option value="Box Ammo .45">Box Ammo .45</option><option value="Box Ammo 9">Box Ammo 9</option></optgroup>
+              <optgroup label="Box Ammo Baru"><option value="Box Ammo 45">Box Ammo 45</option><option value="Box Ammo 9">Box Ammo 9</option></optgroup>
               <optgroup label="Bahan Dasar"><option value="Iron">Iron</option><option value="Carbon">Carbon</option><option value="Glass">Glass</option><option value="Rubber">Rubber</option><option value="Plastik">Plastik</option><option value="Box Recycle">Box Recycle</option></optgroup>
               <optgroup label="Pack Ammo"><option value="Pack Ammo 50AE">Pack Ammo 50AE</option><option value="Pack Ammo 9MM">Pack Ammo 9MM</option><option value="Pack Ammo 38MM">Pack Ammo 38MM</option><option value="Pack Ammo 44MM">Pack Ammo 44MM</option></optgroup>
               <optgroup label="Barham"><option value="Kecubung">Kecubung</option><option value="Jamur">Jamur</option><option value="Weed">Weed</option><option value="Joint">Joint</option></optgroup>
