@@ -1,13 +1,7 @@
 name: Triad Auto Discord Alert
 
 on:
-  schedule:
-    - cron: '30 12 * * 0-5'  # 19:30 WIB (Minggu-Jumat)
-    - cron: '50 12 * * 0-5'  # 19:50 WIB (Minggu-Jumat)
-    - cron: '10 13 * * 0-5'  # 20:10 WIB (Minggu-Jumat)
-    - cron: '50 15 * * 0-5'  # 22:50 WIB (Minggu-Jumat)
-    - cron: '0 16 * * 0-5'   # 23:00 WIB (Minggu-Jumat)
-  workflow_dispatch:         # Tombol manual tes dari tab Actions GitHub
+  workflow_dispatch: # Dipicu otomatis tepat waktu oleh cron-job.org
 
 jobs:
   send-alert:
