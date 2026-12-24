@@ -1015,11 +1015,26 @@
       </div>
 
       <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4">
-        <div class="flex justify-between items-center">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
           <h2 class="text-lg font-bold text-emerald-400 flex items-center gap-2"><i class="fa-solid fa-users"></i> Daftar Anggota Aktif & Hierarki Klub</h2>
-          <button onclick="sendMembersToDiscord()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-lg editor-only cursor-pointer">
-            <i class="fa-brands fa-discord"></i> Kirim Daftar Anggota ke Discord & Salin
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="memberRankFilter" onchange="renderMemberTable()" class="bg-slate-900 border border-slate-700 rounded-xl p-2 text-xs text-white font-semibold focus:outline-none focus:border-emerald-400">
+              <option value="ALL">Semua Rank (Urut Hierarki)</option>
+              <option value="President">1. President</option>
+              <option value="Vice President">2. Vice President</option>
+              <option value="Sergeant at Arms">3. Sergeant at Arms</option>
+              <option value="Road Captain">4. Road Captain</option>
+              <option value="Secretary">5. Secretary</option>
+              <option value="Treasurer">6. Treasurer</option>
+              <option value="Enforcer">7. Enforcer</option>
+              <option value="Member / Patched">8. Member / Patched</option>
+              <option value="Prospect">9. Prospect</option>
+              <option value="Hangaround">10. Hangaround</option>
+            </select>
+            <button onclick="sendMembersToDiscord()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-lg editor-only cursor-pointer">
+              <i class="fa-brands fa-discord"></i> Kirim Daftar Anggota ke Discord & Salin
+            </button>
+          </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -2960,24 +2975,44 @@
       renderMemberTable();
     }
 
+    const RANK_HIERARCHY_ORDER = ["President", "Vice President", "Sergeant at Arms", "Road Captain", "Secretary", "Treasurer", "Enforcer", "Member / Patched", "Prospect", "Hangaround"];
+
+    function getRankOrder(rank) {
+      const idx = RANK_HIERARCHY_ORDER.indexOf(rank);
+      return idx === -1 ? 99 : idx;
+    }
+
     function updateMemberRank(name, newRank) {
       if (!memberList[name]) return;
       memberList[name].rank = newRank;
       saveDataToCloud();
+      renderMemberTable();
     }
 
     function renderMemberTable() {
       const tbody = document.getElementById("memberTableBody");
       tbody.innerHTML = "";
       
-      const memberNames = Object.keys(memberList).sort((a, b) => a.localeCompare(b));
+      const filterEl = document.getElementById("memberRankFilter");
+      const activeFilter = filterEl ? filterEl.value : "ALL";
+
+      let memberNames = Object.keys(memberList);
+      if (activeFilter !== "ALL") {
+        memberNames = memberNames.filter(n => (memberList[n]?.rank || "") === activeFilter);
+      }
+
+      // Sort strictly by rank hierarchy (1. President -> 10. Hangaround), then A-Z by name
+      memberNames.sort((a, b) => {
+        const diff = getRankOrder(memberList[a]?.rank) - getRankOrder(memberList[b]?.rank);
+        return diff !== 0 ? diff : a.localeCompare(b);
+      });
 
       if (memberNames.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-500">Belum ada anggota terdaftar.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-500">${activeFilter === "ALL" ? "Belum ada anggota terdaftar." : `Tidak ada anggota dengan rank <b>${activeFilter}</b>.`}</td></tr>`;
         return;
       }
 
-      const ranksList = ["President", "Vice President", "Sergeant at Arms", "Road Captain", "Secretary", "Treasurer", "Enforcer", "Member / Patched", "Prospect", "Hangaround"];
+      const ranksList = RANK_HIERARCHY_ORDER;
 
       memberNames.forEach(name => {
         const item = memberList[name];
@@ -3009,7 +3044,10 @@
         const webhookUrl = snapshot.val();
         if (!webhookUrl) { showCustomAlert("Webhook member belum diatur di Firebase!", "error"); return; }
 
-        const memberNames = Object.keys(memberList);
+        const memberNames = Object.keys(memberList).sort((a, b) => {
+          const diff = getRankOrder(memberList[a]?.rank) - getRankOrder(memberList[b]?.rank);
+          return diff !== 0 ? diff : a.localeCompare(b);
+        });
         let text = `👥 **DAFTAR ANGGOTA & HIERARKI KLUB NAKAMA MC**\n\n`;
         let totalAktif = 0, totalInactive = 0;
 
