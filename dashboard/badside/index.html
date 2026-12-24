@@ -629,8 +629,9 @@
           <select id="selectSetoranPeriod" onchange="changeActiveSetoranPeriod()" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white font-bold focus:outline-none focus:border-red-500 text-sm">
           </select>
         </div>
-        <div class="w-full md:w-auto flex items-center gap-2 editor-only">
-          <input type="text" id="newMemberName" placeholder="Nama Anggota Baru..." class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-red-500">
+        <div class="w-full md:w-auto flex flex-wrap items-center gap-2 editor-only">
+          <select id="newMemberSelect" onchange="toggleNewMemberCustom()" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-red-500 min-w-[180px]"></select>
+          <input type="text" id="newMemberNameCustom" placeholder="Tulis nama manual..." class="hidden bg-slate-950 border border-red-500/50 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-red-500">
           <button onclick="addNewMember()" class="bg-red-700 hover:bg-red-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-user-plus"></i> Tambah Anggota</button>
         </div>
       </div>
@@ -880,7 +881,12 @@
     <!-- DATA BRANKAS (DENGAN RADAR STOK AMMO BARU) -->
     <div id="sectionBrankas" class="hidden space-y-6">
       <div id="vaultControlPanel" class="glass-card p-6 rounded-2xl shadow-lg space-y-4 editor-only">
-        <h2 class="text-lg font-bold text-blue-400 flex items-center gap-2"><i class="fa-solid fa-boxes-packing"></i> Update Stok Barang Brankas</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold text-blue-400 flex items-center gap-2"><i class="fa-solid fa-boxes-packing"></i> Update Stok Barang Brankas</h2>
+          <button type="button" onclick="openVaultCatalogModal()" class="editor-only text-xs bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/40 px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-plus"></i> Tambah / Kelola Barang
+          </button>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Nama Barang</label>
@@ -901,8 +907,16 @@
             </select>
           </div>
           <div><label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Aksi & Qty</label><div class="flex gap-2"><select id="vaultAction" class="bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-blue-400 text-sm"><option value="ADD">Masuk (+)</option><option value="SUB">Keluar (-)</option><option value="SET">Set</option></select><input type="number" id="vaultQty" min="0" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-blue-400" placeholder="0"></div></div>
-          <div><label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Keterangan / Sumber</label><input type="text" id="vaultDesc" placeholder="Contoh: Hasil Crafting / Ambil Jual" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-blue-400"></div>
-          <div><label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Nama Pelapor</label><input type="text" id="vaultAuthor" placeholder="Nama Anggota" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-blue-400"></div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Keterangan / Sumber</label>
+            <select id="vaultDescSelect" onchange="toggleVaultDescCustom()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-blue-400 text-sm"></select>
+            <input type="text" id="vaultDescCustom" placeholder="Tulis keterangan manual..." class="hidden w-full bg-slate-950 border border-blue-500/50 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-blue-400 mt-2">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Nama Pelapor</label>
+            <select id="vaultAuthorSelect" onchange="toggleVaultAuthorCustom()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-blue-400 text-sm"></select>
+            <input type="text" id="vaultAuthorCustom" placeholder="Tulis nama pelapor manual..." class="hidden w-full bg-slate-950 border border-blue-500/50 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-blue-400 mt-2">
+          </div>
         </div>
         <div class="flex gap-3 pt-2">
           <button onclick="updateVaultStock()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"><i class="fa-solid fa-check"></i> Perbarui & Simpan History</button>
@@ -1093,6 +1107,64 @@
     </div>
   </div>
 
+
+
+  <!-- MODAL KELOLA KATALOG BARANG BRANKAS -->
+  <div id="vaultCatalogModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-2xl max-h-[85vh] rounded-2xl border border-blue-500/40 flex flex-col overflow-hidden animate-modal-in">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+        <div>
+          <h3 class="text-base font-black text-blue-400 flex items-center gap-2"><i class="fa-solid fa-boxes-packing"></i> Tambah / Kelola Barang Brankas</h3>
+          <p class="text-[11px] text-gray-400 mt-0.5">Tambahkan nama barang baru ke brankas tanpa edit kode HTML. Otomatis tersimpan ke Firebase.</p>
+        </div>
+        <button type="button" onclick="closeVaultCatalogModal()" class="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <h4 class="text-xs font-bold text-white uppercase tracking-wider">Tambah Barang Baru</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-6">
+              <label class="block text-[11px] text-gray-400 mb-1">Nama Barang</label>
+              <input type="text" id="newVaultItemName" placeholder="Contoh: Lockpick / Vest" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-blue-400">
+            </div>
+            <div class="sm:col-span-6">
+              <label class="block text-[11px] text-gray-400 mb-1">Pilih Kategori</label>
+              <select id="newVaultItemCategory" onchange="toggleCustomVaultCategoryInput()" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-blue-400"></select>
+            </div>
+            <div id="customVaultCategoryWrap" class="sm:col-span-6 hidden">
+              <label class="block text-[11px] text-blue-300 mb-1">Nama Kategori Baru</label>
+              <input type="text" id="newVaultCustomCategory" placeholder="Contoh: Senjata / Obat / Perlengkapan" class="w-full bg-slate-950 border border-blue-500/50 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-blue-400">
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] text-gray-400 mb-1">Stok Awal</label>
+              <input type="number" id="newVaultItemQty" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-blue-400 font-bold focus:outline-none focus:border-blue-400">
+            </div>
+            <div class="sm:col-span-3">
+              <button type="button" onclick="addNewVaultItem()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-3 rounded-lg text-xs transition cursor-pointer flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> Tambah
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <h4 class="text-xs font-bold text-amber-300 uppercase tracking-wider">Set Template Kalimat Keterangan Brankas</h4>
+          <div class="flex gap-2">
+            <input type="text" id="newVaultDescTemplate" placeholder="Contoh: Hasil Crafting / Restock / Ambil Jual" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-amber-400">
+            <button type="button" onclick="addVaultDescTemplate()" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-3 py-2 rounded-lg text-xs cursor-pointer flex items-center gap-1 shrink-0">
+              <i class="fa-solid fa-plus"></i> Tambah
+            </button>
+          </div>
+          <div id="vaultDescTemplateList" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold text-gray-300 uppercase tracking-wider">Daftar Semua Barang di Brankas</h4>
+          <div id="vaultCatalogList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL KELOLA PARTNER & HARGA KESEPAKATAN -->
   <div id="partnerCatalogModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
@@ -1467,6 +1539,28 @@
       "Blueprint Ammo": { min2: 75, min5: Math.round(WEEKLY_BP_LIMIT * MELIMPAH_MULT), isBP: true } // Melimpah > 225
     };
 
+    const defaultVaultCategories = {
+      "Aluminium": "Bahan Ammo Baru",
+      "Copper": "Bahan Ammo Baru",
+      "Emas": "Bahan Ammo Baru",
+      "Metal Scrap": "Bahan Ammo Baru",
+      "Steel": "Bahan Ammo Baru",
+      "Barang Recycle": "Bahan Ammo Baru",
+      "Blueprint Ammo": "Bahan Ammo Baru",
+      "Box Ammo 45": "Box Ammo Baru",
+      "Box Ammo 9": "Box Ammo Baru"
+    };
+    const defaultVaultDescTemplates = [
+      "Hasil Crafting",
+      "Ambil Jual",
+      "Setoran Anggota",
+      "Beli dari Warga",
+      "Restock Supplier",
+      "Keperluan Perang / Ops",
+      "Koreksi Stok"
+    ];
+    let vaultDescTemplates = [...defaultVaultDescTemplates];
+    let vaultItemCategories = { ...defaultVaultCategories };
     let vaultStock = { ...defaultVaultStock };
     let vaultHistory = [];
     let businessHistory = [];
@@ -1484,11 +1578,18 @@
       const data = snapshot.val();
       if (data) {
         const rawInv = data.inventory || {};
-        const filteredInv = { ...defaultVaultStock };
-        Object.keys(defaultVaultStock).forEach((key) => {
-          filteredInv[key] = Number(rawInv[key] ?? 0);
+        const mergedInv = { ...defaultVaultStock };
+        Object.keys(rawInv).forEach((key) => {
+          mergedInv[key] = Number(rawInv[key] ?? 0);
         });
-        vaultStock = filteredInv;
+        vaultStock = mergedInv;
+        const rawCats = data.inventory_categories || {};
+        vaultItemCategories = { ...defaultVaultCategories, ...rawCats };
+        if (Array.isArray(data.vault_desc_templates) && data.vault_desc_templates.length > 0) {
+          vaultDescTemplates = data.vault_desc_templates;
+        } else {
+          vaultDescTemplates = [...defaultVaultDescTemplates];
+        }
         vaultHistory = data.history || [];
         businessHistory = data.business || [];
         beliWargaHistory = data.beli_warga || [];
@@ -1760,11 +1861,13 @@
 
     function saveDataToCloud() {
       const cleanInventory = {};
-      Object.keys(defaultVaultStock).forEach((key) => {
+      Object.keys(vaultStock).forEach((key) => {
         cleanInventory[key] = Number(vaultStock[key] ?? 0);
       });
       db.ref('nmc_data').set({
         inventory: cleanInventory,
+        inventory_categories: vaultItemCategories,
+        vault_desc_templates: vaultDescTemplates,
         history: vaultHistory,
         business: businessHistory,
         beli_warga: beliWargaHistory,
@@ -2046,9 +2149,40 @@
       return currentSetoranTab === 'harian' ? setoranDataHarian : setoranDataMingguan;
     }
 
+    function toggleNewMemberCustom() {
+      const sel = document.getElementById("newMemberSelect");
+      const inp = document.getElementById("newMemberNameCustom");
+      if (!sel || !inp) return;
+      if (sel.value === "__CUSTOM__") inp.classList.remove("hidden");
+      else inp.classList.add("hidden");
+    }
+
+    function renderSetoranMemberOptions() {
+      const sel = document.getElementById("newMemberSelect");
+      if (!sel) return;
+      const prev = sel.value;
+      const ref = getCurrentSetoranRef();
+      const currentList = ref[activePeriod] || {};
+      const names = Object.keys(memberList).sort((a, b) => a.localeCompare(b));
+      const available = names.filter(n => !currentList[n]);
+
+      if (available.length === 0) {
+        sel.innerHTML = `<option value="__CUSTOM__">✏️ Tulis Manual...</option>`;
+      } else {
+        sel.innerHTML = available.map(n => `<option value="${n}">${n}</option>`).join('') +
+          `<option value="__CUSTOM__">✏️ Tulis Manual...</option>`;
+      }
+      if (prev && (available.includes(prev) || prev === "__CUSTOM__")) sel.value = prev;
+      toggleNewMemberCustom();
+    }
+
     function addNewMember() {
-      const name = document.getElementById("newMemberName").value.trim();
-      if (!name) { showCustomAlert("Masukkan nama anggota!", "error"); return; }
+      const sel = document.getElementById("newMemberSelect");
+      const customInp = document.getElementById("newMemberNameCustom");
+      const name = (sel && sel.value === "__CUSTOM__")
+        ? (customInp ? customInp.value.trim() : "")
+        : (sel ? sel.value : "");
+      if (!name) { showCustomAlert("Pilih atau masukkan nama anggota!", "error"); return; }
       const ref = getCurrentSetoranRef();
       if (!ref[activePeriod]) ref[activePeriod] = {};
       if (ref[activePeriod][name]) { showCustomAlert("Anggota sudah ada di daftar!", "error"); return; }
@@ -2063,7 +2197,7 @@
         lunas: false
       };
       saveDataToCloud();
-      document.getElementById("newMemberName").value = "";
+      if (customInp) customInp.value = "";
       renderSetoranTable();
     }
 
@@ -2104,6 +2238,7 @@
     }
 
     function renderSetoranTable() {
+      renderSetoranMemberOptions();
       const tbody = document.getElementById("setoranTableBody");
       tbody.innerHTML = "";
       const ref = getCurrentSetoranRef();
@@ -2378,12 +2513,114 @@
       });
     }
 
+    function toggleVaultDescCustom() {
+      const sel = document.getElementById("vaultDescSelect");
+      const inp = document.getElementById("vaultDescCustom");
+      if (!sel || !inp) return;
+      if (sel.value === "__CUSTOM__") inp.classList.remove("hidden");
+      else inp.classList.add("hidden");
+    }
+
+    function toggleVaultAuthorCustom() {
+      const sel = document.getElementById("vaultAuthorSelect");
+      const inp = document.getElementById("vaultAuthorCustom");
+      if (!sel || !inp) return;
+      if (sel.value === "__CUSTOM__") inp.classList.remove("hidden");
+      else inp.classList.add("hidden");
+    }
+
+    function renderVaultDescOptions() {
+      const sel = document.getElementById("vaultDescSelect");
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = vaultDescTemplates.map(t => `<option value="${t}">${t}</option>`).join('') +
+        `<option value="__CUSTOM__">✏️ Tulis Manual...</option>`;
+      if (prev && (vaultDescTemplates.includes(prev) || prev === "__CUSTOM__")) sel.value = prev;
+      toggleVaultDescCustom();
+    }
+
+    function renderVaultAuthorOptions() {
+      const sel = document.getElementById("vaultAuthorSelect");
+      if (!sel) return;
+      const prev = sel.value;
+      const loggedUser = localStorage.getItem("nmc_logged_user") || "";
+
+      // Filter hanya anggota dengan jabatan "Treasurer"
+      const names = Object.keys(memberList)
+        .filter(n => (memberList[n]?.rank || "").toLowerCase() === "treasurer")
+        .sort((a, b) => a.localeCompare(b));
+
+      if (names.length === 0) {
+        sel.innerHTML = `<option value="__CUSTOM__">✏️ Tulis Manual (Belum ada Treasurer)...</option>`;
+      } else {
+        sel.innerHTML = names.map(n => `<option value="${n}">${n}</option>`).join('') +
+          `<option value="__CUSTOM__">✏️ Tulis Manual...</option>`;
+      }
+
+      if (prev && (names.includes(prev) || prev === "__CUSTOM__")) sel.value = prev;
+      else if (loggedUser && names.includes(loggedUser)) sel.value = loggedUser;
+      toggleVaultAuthorCustom();
+    }
+
+    function renderVaultDescTemplateList() {
+      const wrap = document.getElementById("vaultDescTemplateList");
+      if (!wrap) return;
+      if (!vaultDescTemplates || vaultDescTemplates.length === 0) {
+        wrap.innerHTML = `<span class="text-[11px] text-gray-500">Belum ada template kalimat.</span>`;
+        return;
+      }
+      wrap.innerHTML = vaultDescTemplates.map((t, idx) => `
+        <span class="inline-flex items-center gap-1.5 bg-slate-950 border border-slate-700 text-xs text-gray-200 px-2.5 py-1 rounded-full">
+          ${t}
+          <button type="button" onclick="deleteVaultDescTemplate(${idx})" class="text-red-400 hover:text-red-300 cursor-pointer" title="Hapus"><i class="fa-solid fa-xmark text-[10px]"></i></button>
+        </span>`).join('');
+    }
+
+    function addVaultDescTemplate() {
+      const inp = document.getElementById("newVaultDescTemplate");
+      const val = (inp.value || "").trim();
+      if (!val) {
+        showCustomAlert("Kalimat keterangan tidak boleh kosong!", "error");
+        return;
+      }
+      if (vaultDescTemplates.includes(val)) {
+        showCustomAlert("Kalimat tersebut sudah ada di daftar!", "error");
+        return;
+      }
+      vaultDescTemplates.push(val);
+      inp.value = "";
+      saveDataToCloud();
+      renderVaultDescTemplateList();
+      renderVaultDescOptions();
+      showCustomAlert(`Kalimat <b>${val}</b> berhasil ditambahkan.`);
+    }
+
+    function deleteVaultDescTemplate(idx) {
+      if (vaultDescTemplates.length <= 1) {
+        showCustomAlert("Minimal harus ada 1 kalimat keterangan!", "error");
+        return;
+      }
+      vaultDescTemplates.splice(idx, 1);
+      saveDataToCloud();
+      renderVaultDescTemplateList();
+      renderVaultDescOptions();
+    }
+
     function updateVaultStock() {
       const itemName = document.getElementById("vaultItemName").value;
       const action = document.getElementById("vaultAction").value;
       const qty = parseInt(document.getElementById("vaultQty").value) || 0;
-      const desc = document.getElementById("vaultDesc").value.trim();
-      const author = document.getElementById("vaultAuthor").value.trim();
+
+      const descSel = document.getElementById("vaultDescSelect");
+      const desc = descSel && descSel.value === "__CUSTOM__"
+        ? (document.getElementById("vaultDescCustom").value || "").trim()
+        : (descSel ? descSel.value : "");
+
+      const authorSel = document.getElementById("vaultAuthorSelect");
+      const author = authorSel && authorSel.value === "__CUSTOM__"
+        ? (document.getElementById("vaultAuthorCustom").value || "").trim()
+        : (authorSel ? authorSel.value : "");
+
       if (qty < 0 || !desc || !author) { showCustomAlert("Semua field wajib diisi!", "error"); return; }
       let diffText = action === "ADD" ? `+${qty}` : action === "SUB" ? `-${qty}` : `Set: ${qty}`;
       if (action === "ADD") vaultStock[itemName] = (vaultStock[itemName] || 0) + qty;
@@ -2391,11 +2628,173 @@
       else vaultStock[itemName] = qty;
       vaultHistory.unshift({ id: Date.now(), date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }), item: itemName, action, diff: diffText, desc, author });
       saveDataToCloud();
-      document.getElementById("vaultQty").value = "0"; document.getElementById("vaultDesc").value = ""; document.getElementById("vaultAuthor").value = "";
+      document.getElementById("vaultQty").value = "0";
+      const dc = document.getElementById("vaultDescCustom"); if (dc) dc.value = "";
+      const ac = document.getElementById("vaultAuthorCustom"); if (ac) ac.value = "";
       showCustomAlert(`Stok ${itemName} berhasil diperbarui!`);
     }
 
+    function getAllVaultCategories() {
+      const baseCats = ["Bahan Ammo Baru", "Box Ammo Baru"];
+      const extraCats = [];
+      Object.values(vaultItemCategories).forEach(cat => {
+        if (cat && !baseCats.includes(cat) && !extraCats.includes(cat)) extraCats.push(cat);
+      });
+      extraCats.sort((a, b) => a.localeCompare(b));
+      return [...baseCats, ...extraCats];
+    }
+
+    function toggleCustomVaultCategoryInput() {
+      const catSel = document.getElementById("newVaultItemCategory");
+      const wrap = document.getElementById("customVaultCategoryWrap");
+      if (!catSel || !wrap) return;
+      if (catSel.value === "__NEW__") {
+        wrap.classList.remove("hidden");
+      } else {
+        wrap.classList.add("hidden");
+      }
+    }
+
+    function renderVaultCategoryOptions() {
+      const catSel = document.getElementById("newVaultItemCategory");
+      if (!catSel) return;
+      const cats = getAllVaultCategories();
+      const prev = catSel.value;
+      catSel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('') +
+        `<option value="__NEW__">+ Buat Kategori Baru...</option>`;
+      if (prev && (cats.includes(prev) || prev === "__NEW__")) {
+        catSel.value = prev;
+      }
+      toggleCustomVaultCategoryInput();
+    }
+
+    function renderVaultSelectOptions() {
+      const sel = document.getElementById("vaultItemName");
+      if (!sel) return;
+      const prevVal = sel.value;
+      const grouped = {};
+      const allCats = getAllVaultCategories();
+      allCats.forEach(c => { grouped[c] = []; });
+
+      Object.keys(vaultStock).forEach(item => {
+        const cat = vaultItemCategories[item] || defaultVaultCategories[item] || "Barang Tambahan";
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(item);
+      });
+
+      let optsHtml = "";
+      Object.keys(grouped).forEach(cat => {
+        const items = grouped[cat];
+        if (!items || items.length === 0) return;
+        optsHtml += `<optgroup label="${cat}">` + items.map(k => `<option value="${k}">${k}</option>`).join('') + `</optgroup>`;
+      });
+
+      sel.innerHTML = optsHtml;
+      if (prevVal && vaultStock.hasOwnProperty(prevVal)) {
+        sel.value = prevVal;
+      }
+    }
+
+    function openVaultCatalogModal() {
+      document.getElementById("vaultCatalogModal").classList.remove("hidden");
+      renderVaultCategoryOptions();
+      renderVaultDescTemplateList();
+      renderVaultCatalogList();
+    }
+
+    function closeVaultCatalogModal() {
+      document.getElementById("vaultCatalogModal").classList.add("hidden");
+    }
+
+    function renderVaultCatalogList() {
+      const listEl = document.getElementById("vaultCatalogList");
+      if (!listEl) return;
+      const keys = Object.keys(vaultStock).sort((a, b) => a.localeCompare(b));
+      listEl.innerHTML = keys.map(k => {
+        const isDefault = defaultVaultStock.hasOwnProperty(k);
+        const qty = vaultStock[k] || 0;
+        const cat = vaultItemCategories[k] || defaultVaultCategories[k] || "Barang Tambahan";
+        const delBtn = isDefault
+          ? `<span class="text-[10px] text-gray-500 px-2 py-0.5 rounded bg-slate-900 border border-slate-800">Bawaan</span>`
+          : `<button type="button" onclick="deleteVaultItem('${k.replace(/'/g, "\'")}')" class="text-red-400 hover:text-red-300 px-2 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-[10px] font-bold cursor-pointer"><i class="fa-solid fa-trash"></i> Hapus</button>`;
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${k}</div>
+              <div class="text-[10px] text-blue-400">Stok: ${qty.toLocaleString('id-ID')} <span class="text-gray-500">•</span> <span class="text-amber-300">${cat}</span></div>
+            </div>
+            <div class="shrink-0">${delBtn}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function addNewVaultItem() {
+      const nameInput = document.getElementById("newVaultItemName");
+      const qtyInput = document.getElementById("newVaultItemQty");
+      const catSel = document.getElementById("newVaultItemCategory");
+      const customCatInput = document.getElementById("newVaultCustomCategory");
+      const name = (nameInput.value || "").trim();
+      const qty = Math.max(0, parseInt(qtyInput.value) || 0);
+      let category = catSel ? catSel.value : "Barang Tambahan";
+
+      if (category === "__NEW__") {
+        category = (customCatInput.value || "").trim();
+        if (!category) {
+          showCustomAlert("Nama kategori baru wajib diisi!", "error");
+          return;
+        }
+      }
+      if (!name) {
+        showCustomAlert("Nama barang wajib diisi!", "error");
+        return;
+      }
+      if (/[.#$\[\]/]/.test(name)) {
+        showCustomAlert("Nama barang tidak boleh mengandung karakter . # $ [ ] /", "error");
+        return;
+      }
+      if (vaultStock.hasOwnProperty(name)) {
+        showCustomAlert(`Barang <b>${name}</b> sudah ada di brankas!`, "error");
+        return;
+      }
+      vaultStock[name] = qty;
+      vaultItemCategories[name] = category;
+      vaultHistory.unshift({
+        id: Date.now(),
+        date: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+        item: name,
+        action: "SET",
+        diff: `Baru: ${qty}`,
+        desc: `Tambah barang baru (${category})`,
+        author: localStorage.getItem("nmc_logged_user") || "Admin"
+      });
+      saveDataToCloud();
+      nameInput.value = "";
+      qtyInput.value = "0";
+      if (customCatInput) customCatInput.value = "";
+      renderVaultCategoryOptions();
+      renderVaultInventory();
+      renderVaultCatalogList();
+      renderVaultHistory();
+      showCustomAlert(`Barang <b>${name}</b> berhasil ditambahkan ke kategori <b>${category}</b>!`);
+    }
+
+    function deleteVaultItem(name) {
+      if (defaultVaultStock.hasOwnProperty(name)) return;
+      showCustomConfirm("HAPUS BARANG", `Hapus <b>${name}</b> dari daftar brankas?`, "HAPUS", () => {
+        delete vaultStock[name];
+        delete vaultItemCategories[name];
+        saveDataToCloud();
+        renderVaultCategoryOptions();
+        renderVaultInventory();
+        renderVaultCatalogList();
+        showCustomAlert(`Barang <b>${name}</b> berhasil dihapus.`);
+      });
+    }
+
     function renderVaultInventory() {
+      renderVaultSelectOptions();
+      renderVaultDescOptions();
+      renderVaultAuthorOptions();
       const grid = document.getElementById("vaultInventoryGrid");
       grid.innerHTML = "";
       for (let item in vaultStock) {
