@@ -755,35 +755,126 @@
 
     <!-- TRANSAKSI PARTNER -->
     <div id="sectionKalkulator" class="hidden space-y-6">
-      <div class="glass-card p-4 rounded-2xl flex flex-col md:flex-row justify-between items-center gap-4">
-        <span class="text-sm font-bold text-red-400"><i class="fa-solid fa-handshake"></i> PILIH KELOMPOK PARTNER:</span>
-        <select id="groupSelect" onchange="loadGroupData()" class="w-full md:w-64 bg-slate-900 border border-red-500/50 rounded-xl p-2.5 text-white font-bold focus:outline-none focus:border-red-400">
-        </select>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 editor-only">
-        <div class="glass-card p-5 rounded-2xl"><h2 class="text-md font-bold text-green-400 mb-3 flex items-center justify-between"><span><i class="fa-solid fa-tag"></i> HARGA JUAL AMMO</span><span id="activeGroupNameBadge" class="text-xs bg-slate-800 text-red-400 px-2.5 py-1 rounded-full border border-slate-700">-</span></h2><div id="ammoPriceList" class="space-y-2 text-sm"></div></div>
-        <div class="glass-card p-5 rounded-2xl"><h2 class="text-md font-bold text-red-400 mb-3 flex items-center justify-between"><span><i class="fa-solid fa-cart-shopping"></i> HARGA BELI / LAYANAN</span></h2><div id="itemPriceList" class="grid grid-cols-2 gap-2 text-xs"></div></div>
+      <div class="glass-card p-5 rounded-2xl shadow-lg space-y-4 border border-red-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-red-400 flex items-center gap-2">
+            <i class="fa-solid fa-handshake"></i> Pilih Kelompok Partner
+          </h2>
+          <button type="button" onclick="openPartnerCatalogModal()" class="editor-only text-[11px] bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-plus"></i> Kelola
+          </button>
+        </div>
+        <div id="partnerVisualGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+        <select id="groupSelect" onchange="loadGroupData()" class="hidden"></select>
       </div>
 
       <div id="memberPriceWarning" class="glass-card p-6 rounded-2xl text-center text-red-400 text-xs font-semibold hidden">
         <i class="fa-solid fa-lock text-sm mb-1 block"></i> Modul Transaksi & Harga Rahasia ini khusus untuk akses <b>Editor / Admin</b>.
       </div>
 
-      <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4">
-        <div class="flex justify-between items-center"><h2 class="text-lg font-bold text-green-400 flex items-center gap-2"><i class="fa-solid fa-calculator"></i> KALKULATOR PENJUALAN AMMO</h2><button onclick="addAmmoRow()" class="bg-green-600/80 hover:bg-green-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 editor-only cursor-pointer"><i class="fa-solid fa-plus"></i> Tambah Ammo</button></div>
-        <div id="ammoRowsContainer" class="space-y-3"></div>
-        <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 flex justify-between items-center"><span class="text-sm text-gray-400">Total Tagihan Ammo:</span><span id="grandTotalAmmo" class="text-2xl font-black text-green-400">0</span></div>
-        <button onclick="sendPenjualanToDiscord()" class="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 editor-only cursor-pointer"><i class="fa-brands fa-discord"></i> Kirim Log Penjualan ke Discord</button>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <!-- KOLOM KIRI: PENJUALAN AMMO -->
+        <div class="space-y-4">
+          <div class="glass-card p-5 rounded-2xl editor-only flex flex-col">
+            <h2 class="text-md font-bold text-green-400 mb-3 flex items-center justify-between">
+              <span><i class="fa-solid fa-tag"></i> HARGA JUAL AMMO</span>
+              <span id="activeGroupNameBadge" class="text-xs bg-slate-800 text-red-400 px-2.5 py-1 rounded-full border border-slate-700">-</span>
+            </h2>
+            <div id="ammoPriceList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+          </div>
+
+          <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4 border border-green-500/20">
+            <div class="flex justify-between items-center gap-2">
+              <h2 class="text-base md:text-lg font-bold text-green-400 flex items-center gap-2"><i class="fa-solid fa-calculator"></i> KALKULATOR PENJUALAN AMMO</h2>
+              <button onclick="addAmmoRow()" class="bg-green-600/80 hover:bg-green-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 editor-only cursor-pointer shrink-0"><i class="fa-solid fa-plus"></i> Tambah</button>
+            </div>
+            <div id="ammoRowsContainer" class="space-y-3"></div>
+
+            <!-- RINGKASAN + DP PENJUALAN -->
+            <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-3">
+              <div class="flex justify-between items-center">
+                <span class="text-xs md:text-sm text-gray-400">Total Tagihan Ammo:</span>
+                <span id="grandTotalAmmo" class="text-xl md:text-2xl font-black text-green-400">0</span>
+              </div>
+              <div class="pt-3 border-t border-slate-800 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-xs font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-money-bill-wave"></i> DP / Uang Muka (Rp)</label>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="setQuickDP('ammo', 0.25)" class="text-[10px] bg-slate-800 hover:bg-amber-500/20 text-gray-300 hover:text-amber-300 px-2 py-0.5 rounded border border-slate-700 cursor-pointer">25%</button>
+                    <button type="button" onclick="setQuickDP('ammo', 0.5)" class="text-[10px] bg-slate-800 hover:bg-amber-500/20 text-gray-300 hover:text-amber-300 px-2 py-0.5 rounded border border-slate-700 cursor-pointer">50%</button>
+                    <button type="button" onclick="setQuickDP('ammo', 1)" class="text-[10px] bg-slate-800 hover:bg-green-500/20 text-gray-300 hover:text-green-300 px-2 py-0.5 rounded border border-slate-700 cursor-pointer">Lunas</button>
+                    <button type="button" onclick="setQuickDP('ammo', 0)" class="text-[10px] bg-slate-800 hover:bg-red-500/20 text-gray-400 hover:text-red-300 px-2 py-0.5 rounded border border-slate-700 cursor-pointer">Reset</button>
+                  </div>
+                </div>
+                <input type="number" id="dpAmmoInput" value="0" min="0" oninput="calculateAll()" placeholder="Masukkan nominal DP..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+                <div class="flex justify-between items-center text-xs pt-1">
+                  <span class="text-gray-400">Sisa Pelunasan Ammo:</span>
+                  <span id="sisaAmmoText" class="font-black text-white text-sm">Rp 0</span>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="sendPenjualanToDiscord()" class="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 editor-only cursor-pointer"><i class="fa-brands fa-discord"></i> Kirim Log Penjualan ke Discord</button>
+          </div>
+        </div>
+
+        <!-- KOLOM KANAN: PEMBELIAN / LAYANAN -->
+        <div class="space-y-4">
+          <div class="glass-card p-5 rounded-2xl editor-only flex flex-col">
+            <h2 class="text-md font-bold text-red-400 mb-3 flex items-center justify-between">
+              <span><i class="fa-solid fa-cart-shopping"></i> HARGA BELI / LAYANAN</span>
+              <span id="activeGroupNameBadgeRight" class="text-xs bg-slate-800 text-red-400 px-2.5 py-1 rounded-full border border-slate-700">-</span>
+            </h2>
+            <div id="itemPriceList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+          </div>
+
+          <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4 border border-red-500/20">
+            <div class="flex justify-between items-center gap-2">
+              <h2 class="text-base md:text-lg font-bold text-red-400 flex items-center gap-2"><i class="fa-solid fa-gun"></i> KALKULATOR PEMBELIAN / LAYANAN</h2>
+              <button onclick="addItemRow()" class="bg-red-600/80 hover:bg-red-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 editor-only cursor-pointer shrink-0"><i class="fa-solid fa-plus"></i> Tambah</button>
+            </div>
+            <div id="itemRowsContainer" class="space-y-3"></div>
+
+            <!-- RINGKASAN + DP PEMBELIAN -->
+            <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-3">
+              <div class="flex justify-between items-center">
+                <span class="text-xs md:text-sm text-gray-400">Total Pembelian / Fee:</span>
+                <span id="grandTotalItem" class="text-xl md:text-2xl font-black text-red-400">0</span>
+              </div>
+              <div class="pt-3 border-t border-slate-800 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="text-xs font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-money-bill-wave"></i> DP / Uang Muka (Rp)</label>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="setQuickDP('item', 0.25)" class="text-[10px] bg-slate-800 hover:bg-amber-500/20 text-gray-300 hover:text-amber-300 px-2 py-0.5 rounded border border-slate-700 cursor-pointer">25%</button>
+                    <button type="button" onclick="setQuickDP('item', 0.5)" class="text-[10px] bg-slate-800 hover:bg-amber-500/20 text-gray-300 hover:text-amber-300 px-2 py-0.5 rounded border border-slate-700 cursor-pointer">50%</button>
+                    <button type="button" onclick="setQuickDP('item', 1)" class="text-[10px] bg-slate-800 hover:bg-green-500/20 text-gray-300 hover:text-green-300 px-2 py-0.5 rounded border border-slate-700 cursor-pointer">Lunas</button>
+                    <button type="button" onclick="setQuickDP('item', 0)" class="text-[10px] bg-slate-800 hover:bg-red-500/20 text-gray-400 hover:text-red-300 px-2 py-0.5 rounded border border-slate-700 cursor-pointer">Reset</button>
+                  </div>
+                </div>
+                <input type="number" id="dpItemInput" value="0" min="0" oninput="calculateAll()" placeholder="Masukkan nominal DP..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-sm text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+                <div class="flex justify-between items-center text-xs pt-1">
+                  <span class="text-gray-400">Sisa Pelunasan Pembelian:</span>
+                  <span id="sisaItemText" class="font-black text-white text-sm">Rp 0</span>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="sendPembelianToDiscord()" class="w-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 editor-only cursor-pointer"><i class="fa-brands fa-discord"></i> Kirim Log Pembelian ke Discord</button>
+          </div>
+        </div>
       </div>
 
-      <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4">
-        <div class="flex justify-between items-center"><h2 class="text-lg font-bold text-red-400 flex items-center gap-2"><i class="fa-solid fa-gun"></i> KALKULATOR PEMBELIAN / LAYANAN</h2><button onclick="addItemRow()" class="bg-red-600/80 hover:bg-red-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center gap-1 editor-only cursor-pointer"><i class="fa-solid fa-plus"></i> Tambah Barang</button></div>
-        <div id="itemRowsContainer" class="space-y-3"></div>
-        <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 flex justify-between items-center"><span class="text-sm text-gray-400">Total Pembelian / Fee:</span><span id="grandTotalItem" class="text-2xl font-black text-red-400">0</span></div>
-        <button onclick="sendPembelianToDiscord()" class="w-full bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 editor-only cursor-pointer"><i class="fa-brands fa-discord"></i> Kirim Log Pembelian ke Discord</button>
+      <!-- RINGKASAN AKHIR & SELISIH BARTER -->
+      <div class="glass-card p-4 rounded-2xl border border-slate-700 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          <div><span class="text-gray-400">Sisa Ammo:</span> <b id="summarySisaAmmo" class="text-green-400">Rp 0</b></div>
+          <span class="text-slate-600 hidden sm:inline">|</span>
+          <div><span class="text-gray-400">Sisa Beli:</span> <b id="summarySisaItem" class="text-red-400">Rp 0</b></div>
+          <span class="text-slate-600 hidden sm:inline">|</span>
+          <div><span class="text-gray-400">Selisih Bersih:</span> <b id="summaryNetDiff" class="text-amber-400">Rp 0</b></div>
+        </div>
+        <button onclick="copySummary()" class="w-full md:w-auto bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg transition flex items-center justify-center gap-2 border border-slate-600 text-xs cursor-pointer"><i class="fa-solid fa-copy"></i> Salin Ringkasan Transaksi Gabungan</button>
       </div>
-      <button onclick="copySummary()" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 border border-slate-700 cursor-pointer"><i class="fa-solid fa-copy"></i> Salin Ringkasan Transaksi Gabungan</button>
     </div>
 
     <!-- DATA BRANKAS (DENGAN RADAR STOK AMMO BARU) -->
@@ -996,6 +1087,66 @@
           <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
             <button type="button" onclick="prepareNewAmmoItem()" class="px-3 py-2 rounded-lg text-xs text-gray-300 hover:bg-slate-800 cursor-pointer">Bersihkan</button>
             <button type="button" onclick="saveAmmoCatalogItem()" class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black cursor-pointer">Simpan ke Firebase</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL KELOLA PARTNER & HARGA KESEPAKATAN -->
+  <div id="partnerCatalogModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-5xl max-h-[90vh] rounded-2xl border border-red-500/40 flex flex-col overflow-hidden animate-modal-in">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+        <div>
+          <h3 class="text-base font-black text-red-400 flex items-center gap-2"><i class="fa-solid fa-handshake"></i> Kelola Kelompok Partner & Harga Kesepakatan</h3>
+          <p class="text-[11px] text-gray-400 mt-0.5">Tambah kelompok, nama/jenis bisnis, dan daftar harga kesepakatan. Tersimpan langsung ke Firebase.</p>
+        </div>
+        <button type="button" onclick="closePartnerCatalogModal()" class="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-5">
+        <div class="md:col-span-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-gray-300 uppercase tracking-wider">Daftar Partner</h4>
+            <button type="button" onclick="prepareNewPartnerItem()" class="text-[11px] bg-red-500/20 hover:bg-red-500/30 text-red-300 px-2.5 py-1 rounded-lg font-bold cursor-pointer">+ Baru</button>
+          </div>
+          <div id="partnerModalList" class="space-y-2"></div>
+        </div>
+        <div class="md:col-span-8 bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-4">
+          <h4 id="partnerFormTitle" class="text-sm font-bold text-white border-b border-slate-800 pb-2">Tambah Kelompok Partner Baru</h4>
+          <input type="hidden" id="partnerEditKey" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Nama Kelompok</label>
+              <input type="text" id="partnerFormName" placeholder="Contoh: ALK" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-red-400">
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Nama / Jenis Bisnis</label>
+              <input type="text" id="partnerFormBusiness" placeholder="Contoh: Ammo & Jasa Repair" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-red-400">
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-bold text-green-400">Harga Jual Ammo (Kesepakatan)</div>
+              <button type="button" onclick="addPartnerAmmoFormRow()" class="text-[11px] bg-green-500/20 hover:bg-green-500/30 text-green-300 px-2 py-1 rounded font-bold cursor-pointer">+ Baris Ammo</button>
+            </div>
+            <div id="partnerAmmoFormRows" class="space-y-2"></div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-bold text-red-400">Harga Beli / Layanan (Kesepakatan)</div>
+              <button type="button" onclick="addPartnerItemFormRow()" class="text-[11px] bg-red-500/20 hover:bg-red-500/30 text-red-300 px-2 py-1 rounded font-bold cursor-pointer">+ Baris Item/Jasa</button>
+            </div>
+            <div id="partnerItemFormRows" class="space-y-2"></div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button type="button" onclick="prepareNewPartnerItem()" class="px-3 py-2 rounded-lg text-xs text-gray-300 hover:bg-slate-800 cursor-pointer">Bersihkan</button>
+            <button type="button" onclick="savePartnerCatalogItem()" class="px-4 py-2 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-500 text-white cursor-pointer">Simpan ke Firebase</button>
           </div>
         </div>
       </div>
@@ -1626,10 +1777,12 @@
 
     function updateGroupSelectOptions() {
       const select = document.getElementById("groupSelect");
+      const grid = document.getElementById("partnerVisualGrid");
       const groupKeys = Object.keys(groupsData);
-      
+
       if (groupKeys.length === 0) {
-        select.innerHTML = `<option value="">Belum ada kelompok di Database</option>`;
+        if (select) select.innerHTML = `<option value="">Belum ada kelompok di Database</option>`;
+        if (grid) grid.innerHTML = `<div class="col-span-full p-4 text-center text-gray-500 text-xs bg-slate-900/50 rounded-xl border border-dashed border-slate-700">Belum ada kelompok partner di Firebase. Klik tombol <b>+ Kelola</b> untuk menambahkan.</div>`;
         document.getElementById("activeGroupNameBadge").innerText = "-";
         document.getElementById("ammoPriceList").innerHTML = `<div class="p-3 text-center text-gray-500 text-xs">Belum ada data harga ammo di Firebase.</div>`;
         document.getElementById("itemPriceList").innerHTML = `<div class="p-3 text-center text-gray-500 text-xs">Belum ada data item di Firebase.</div>`;
@@ -1640,14 +1793,220 @@
         currentGroupKey = groupKeys[0];
       }
 
-      select.innerHTML = "";
-      groupKeys.forEach((key, index) => {
-        const group = groupsData[key];
-        const isSelected = key === currentGroupKey ? 'selected' : '';
-        select.innerHTML += `<option value="${key}" ${isSelected}>${index + 1}. ${group.name || key}</option>`;
-      });
+      if (select) {
+        select.innerHTML = "";
+        groupKeys.forEach((key, index) => {
+          const group = groupsData[key];
+          const isSelected = key === currentGroupKey ? 'selected' : '';
+          select.innerHTML += `<option value="${key}" ${isSelected}>${index + 1}. ${group.name || key}</option>`;
+        });
+      }
+
+      if (grid) {
+        grid.innerHTML = groupKeys.map((key) => {
+          const group = groupsData[key];
+          const isSel = key === currentGroupKey;
+          const ammoCount = group.ammo ? Object.keys(group.ammo).length : 0;
+          const itemCount = group.items ? Object.keys(group.items).length : 0;
+          const bizText = group.business ? group.business : 'Partner Bisnis';
+          return `
+            <div onclick="selectPartnerCard('${key}')" class="cursor-pointer rounded-xl p-3.5 border transition flex flex-col justify-between gap-2 ${isSel ? 'bg-red-500/15 border-red-400 ring-1 ring-red-400 shadow-lg' : 'bg-slate-900/70 border-slate-800 hover:border-red-500/40'}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-sm font-black text-white truncate">${group.name || key}</div>
+                  <div class="text-[11px] text-gray-400 truncate mt-0.5">${bizText}</div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isSel ? 'bg-red-500 text-white' : 'bg-slate-800 text-red-300'}">${isSel ? 'DIPILIH' : 'PILIH'}</span>
+              </div>
+              <div class="text-[10px] text-gray-400 pt-1.5 border-t border-slate-800/80 flex items-center gap-2">
+                <span><i class="fa-solid fa-tag text-green-400 mr-1"></i>${ammoCount} Ammo</span>
+                <span class="text-slate-600">•</span>
+                <span><i class="fa-solid fa-cart-shopping text-red-400 mr-1"></i>${itemCount} Item/Jasa</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
 
       loadGroupData();
+    }
+
+    function selectPartnerCard(key) {
+      currentGroupKey = key;
+      const select = document.getElementById("groupSelect");
+      if (select) select.value = key;
+      updateGroupSelectOptions();
+    }
+
+    function safePartnerKey(str) {
+      return (str || 'partner').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'partner_' + Date.now();
+    }
+
+    function openPartnerCatalogModal() {
+      document.getElementById("partnerCatalogModal").classList.remove("hidden");
+      renderPartnerModalList();
+      prepareNewPartnerItem();
+    }
+
+    function closePartnerCatalogModal() {
+      document.getElementById("partnerCatalogModal").classList.add("hidden");
+    }
+
+    function renderPartnerModalList() {
+      const listEl = document.getElementById("partnerModalList");
+      if (!listEl) return;
+      const keys = Object.keys(groupsData);
+      if (keys.length === 0) {
+        listEl.innerHTML = `<div class="p-3 text-center text-gray-500 text-xs border border-dashed border-slate-800 rounded-xl">Belum ada partner.</div>`;
+        return;
+      }
+      listEl.innerHTML = keys.map(k => {
+        const g = groupsData[k];
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${g.name || k}</div>
+              <div class="text-[10px] text-gray-400 truncate">${g.business || 'Partner Bisnis'}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="editPartnerItem('${k}')" class="px-2 py-1 rounded text-[10px] bg-amber-500/20 text-amber-300 cursor-pointer">Edit</button>
+              <button type="button" onclick="deletePartnerItem('${k}')" class="px-2 py-1 rounded text-[10px] bg-red-500/20 text-red-400 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function addPartnerAmmoFormRow(name = "", price = "") {
+      const container = document.getElementById("partnerAmmoFormRows");
+      const rowId = "pa_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      container.insertAdjacentHTML('beforeend', `
+        <div id="${rowId}" class="grid grid-cols-12 gap-2 items-center bg-slate-950 p-2 rounded-lg border border-slate-800">
+          <div class="col-span-6">
+            <input type="text" value="${name}" placeholder="Nama Ammo (mis: Box Ammo 9)" class="pa-name w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white focus:outline-none focus:border-green-400">
+          </div>
+          <div class="col-span-5">
+            <input type="number" value="${price}" min="0" placeholder="Harga / box" class="pa-price w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-green-400 font-bold focus:outline-none focus:border-green-400">
+          </div>
+          <div class="col-span-1 text-center">
+            <button type="button" onclick="document.getElementById('${rowId}').remove()" class="text-red-400 hover:text-red-300 p-1 cursor-pointer"><i class="fa-solid fa-trash text-xs"></i></button>
+          </div>
+        </div>`);
+    }
+
+    function addPartnerItemFormRow(name = "", price = "", isRate = false, promo = "") {
+      const container = document.getElementById("partnerItemFormRows");
+      const rowId = "pi_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      container.insertAdjacentHTML('beforeend', `
+        <div id="${rowId}" class="grid grid-cols-12 gap-2 items-center bg-slate-950 p-2 rounded-lg border border-slate-800">
+          <div class="col-span-4">
+            <input type="text" value="${name}" placeholder="Nama Item / Jasa" class="pi-name w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-white focus:outline-none focus:border-red-400">
+          </div>
+          <div class="col-span-3">
+            <input type="number" step="any" value="${price}" min="0" placeholder="Harga / Rate" class="pi-price w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-xs text-red-400 font-bold focus:outline-none focus:border-red-400">
+          </div>
+          <div class="col-span-2 flex items-center gap-1 text-[10px] text-gray-300">
+            <input type="checkbox" ${isRate ? 'checked' : ''} class="pi-rate accent-red-500"> Rate (%)
+          </div>
+          <div class="col-span-2">
+            <input type="text" value="${promo}" placeholder="Catatan" class="pi-promo w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-[11px] text-amber-300 focus:outline-none focus:border-amber-400">
+          </div>
+          <div class="col-span-1 text-center">
+            <button type="button" onclick="document.getElementById('${rowId}').remove()" class="text-red-400 hover:text-red-300 p-1 cursor-pointer"><i class="fa-solid fa-trash text-xs"></i></button>
+          </div>
+        </div>`);
+    }
+
+    function prepareNewPartnerItem() {
+      document.getElementById("partnerFormTitle").innerText = "Tambah Kelompok Partner Baru";
+      document.getElementById("partnerEditKey").value = "";
+      document.getElementById("partnerFormName").value = "";
+      document.getElementById("partnerFormBusiness").value = "";
+      document.getElementById("partnerAmmoFormRows").innerHTML = "";
+      document.getElementById("partnerItemFormRows").innerHTML = "";
+      addPartnerAmmoFormRow();
+      addPartnerItemFormRow();
+    }
+
+    function editPartnerItem(key) {
+      const g = groupsData[key];
+      if (!g) return;
+      document.getElementById("partnerFormTitle").innerText = `Edit Partner: ${g.name || key}`;
+      document.getElementById("partnerEditKey").value = key;
+      document.getElementById("partnerFormName").value = g.name || "";
+      document.getElementById("partnerFormBusiness").value = g.business || "";
+      document.getElementById("partnerAmmoFormRows").innerHTML = "";
+      document.getElementById("partnerItemFormRows").innerHTML = "";
+
+      if (g.ammo && Object.keys(g.ammo).length > 0) {
+        Object.keys(g.ammo).forEach(aName => addPartnerAmmoFormRow(aName, g.ammo[aName]));
+      } else {
+        addPartnerAmmoFormRow();
+      }
+
+      if (g.items && Object.keys(g.items).length > 0) {
+        Object.keys(g.items).forEach(iName => {
+          const d = g.items[iName];
+          addPartnerItemFormRow(iName, d.price ?? 0, !!d.isRate, d.promo || "");
+        });
+      } else {
+        addPartnerItemFormRow();
+      }
+    }
+
+    function savePartnerCatalogItem() {
+      const editKey = document.getElementById("partnerEditKey").value.trim();
+      const name = document.getElementById("partnerFormName").value.trim();
+      const business = document.getElementById("partnerFormBusiness").value.trim();
+
+      if (!name) {
+        showCustomAlert("Nama kelompok partner wajib diisi!", "error");
+        return;
+      }
+
+      const key = editKey || safePartnerKey(name);
+      const ammoObj = {};
+      document.querySelectorAll("#partnerAmmoFormRows > div").forEach(row => {
+        const aName = row.querySelector(".pa-name").value.trim();
+        const aPrice = parseFloat(row.querySelector(".pa-price").value) || 0;
+        if (aName) ammoObj[aName] = aPrice;
+      });
+
+      const itemsObj = {};
+      document.querySelectorAll("#partnerItemFormRows > div").forEach(row => {
+        const iName = row.querySelector(".pi-name").value.trim();
+        const iPrice = parseFloat(row.querySelector(".pi-price").value) || 0;
+        const isRate = row.querySelector(".pi-rate").checked;
+        const promo = row.querySelector(".pi-promo").value.trim();
+        if (iName) {
+          const entry = { price: iPrice, isRate };
+          if (promo) entry.promo = promo;
+          itemsObj[iName] = entry;
+        }
+      });
+
+      groupsData[key] = { name, business, ammo: ammoObj, items: itemsObj };
+      currentGroupKey = key;
+
+      db.ref('groups_data').set(groupsData).then(() => {
+        renderPartnerModalList();
+        updateGroupSelectOptions();
+        prepareNewPartnerItem();
+        showCustomAlert(`Partner <b>${name}</b> berhasil disimpan ke Firebase!`);
+      }).catch(() => {
+        showCustomAlert("Gagal menyimpan data partner ke Firebase!", "error");
+      });
+    }
+
+    function deletePartnerItem(key) {
+      const gName = groupsData[key]?.name || key;
+      showCustomConfirm("HAPUS PARTNER", `Hapus kelompok partner <b>${gName}</b> dari Firebase?`, "HAPUS", () => {
+        delete groupsData[key];
+        if (currentGroupKey === key) currentGroupKey = "";
+        db.ref('groups_data').set(groupsData).then(() => {
+          renderPartnerModalList();
+          updateGroupSelectOptions();
+          showCustomAlert(`Partner <b>${gName}</b> berhasil dihapus.`);
+        });
+      });
     }
 
     function switchSetoranTab(type) {
@@ -2724,12 +3083,20 @@
       if (!group) return;
 
       document.getElementById("activeGroupNameBadge").innerText = group.name || currentGroupKey;
+      const rightBadge = document.getElementById("activeGroupNameBadgeRight");
+      if (rightBadge) rightBadge.innerText = group.name || currentGroupKey;
       
       const ammoListDiv = document.getElementById("ammoPriceList");
       ammoListDiv.innerHTML = "";
       if (group.ammo) {
         for (let ammo in group.ammo) {
-          ammoListDiv.innerHTML += `<div class="flex justify-between bg-slate-900/80 p-3 rounded-xl border border-slate-800"><span>${ammo} (1 pack)</span><span class="font-bold text-green-400">${group.ammo[ammo].toLocaleString('id-ID')}</span></div>`;
+          ammoListDiv.innerHTML += `
+            <div class="glass-card p-3 rounded-xl border border-slate-800 flex flex-col justify-between h-full">
+              <div>
+                <div class="text-gray-300 font-semibold text-xs">${ammo}</div>
+                <div class="font-bold text-green-400 text-sm mt-1">Rp ${group.ammo[ammo].toLocaleString('id-ID')} / Pack</div>
+              </div>
+            </div>`;
         }
       }
 
@@ -2777,15 +3144,48 @@
 
     function removeRow(id) { const el = document.getElementById(id); if (el) { el.remove(); calculateAll(); } }
 
+    let lastTotalAmmo = 0;
+    let lastTotalItem = 0;
+
+    function setQuickDP(type, ratio) {
+      const total = type === 'ammo' ? lastTotalAmmo : lastTotalItem;
+      const inputEl = document.getElementById(type === 'ammo' ? 'dpAmmoInput' : 'dpItemInput');
+      if (inputEl) {
+        inputEl.value = Math.round(total * ratio);
+        calculateAll();
+      }
+    }
+
     function calculateAll() {
       const group = groupsData[currentGroupKey];
       if (!group) return;
 
       let tAmmo = 0; document.querySelectorAll("#ammoRowsContainer > div").forEach(r => { const t = r.querySelector(".ammo-type-select").value, q = parseFloat(r.querySelector(".ammo-qty-input").value) || 0, tot = (group.ammo && group.ammo[t] ? group.ammo[t] : 0)*q; tAmmo += tot; r.querySelector(".ammo-row-total").innerText = tot.toLocaleString('id-ID'); });
+      lastTotalAmmo = tAmmo;
       document.getElementById("grandTotalAmmo").innerText = tAmmo.toLocaleString('id-ID');
-      
+      const dpAmmo = Math.max(0, parseFloat(document.getElementById("dpAmmoInput")?.value) || 0);
+      const sisaAmmo = Math.max(0, tAmmo - dpAmmo);
+      const sisaAmmoEl = document.getElementById("sisaAmmoText");
+      if (sisaAmmoEl) sisaAmmoEl.innerText = `Rp ${sisaAmmo.toLocaleString('id-ID')}`;
+      const sumSisaAmmoEl = document.getElementById("summarySisaAmmo");
+      if (sumSisaAmmoEl) sumSisaAmmoEl.innerText = `Rp ${sisaAmmo.toLocaleString('id-ID')}`;
+
       let tItem = 0; document.querySelectorAll("#itemRowsContainer > div").forEach(r => { const t = r.querySelector(".item-type-select").value, q = parseFloat(r.querySelector(".item-qty-input").value) || 0, d = group.items ? group.items[t] : null; if(!d) return; let tot = d.isRate ? q * d.price : d.price * q; tItem += tot; r.querySelector(".item-row-total").innerText = tot.toLocaleString('id-ID'); });
+      lastTotalItem = tItem;
       document.getElementById("grandTotalItem").innerText = tItem.toLocaleString('id-ID');
+      const dpItem = Math.max(0, parseFloat(document.getElementById("dpItemInput")?.value) || 0);
+      const sisaItem = Math.max(0, tItem - dpItem);
+      const sisaItemEl = document.getElementById("sisaItemText");
+      if (sisaItemEl) sisaItemEl.innerText = `Rp ${sisaItem.toLocaleString('id-ID')}`;
+      const sumSisaItemEl = document.getElementById("summarySisaItem");
+      if (sumSisaItemEl) sumSisaItemEl.innerText = `Rp ${sisaItem.toLocaleString('id-ID')}`;
+
+      const netDiff = sisaAmmo - sisaItem;
+      const sumNetEl = document.getElementById("summaryNetDiff");
+      if (sumNetEl) {
+        sumNetEl.innerText = `${netDiff >= 0 ? '+ ' : '- '}Rp ${Math.abs(netDiff).toLocaleString('id-ID')}`;
+        sumNetEl.className = netDiff >= 0 ? 'text-green-400' : 'text-red-400';
+      }
     }
 
     function sendPenjualanToDiscord() {
@@ -2807,7 +3207,10 @@
             text += `• ${t} x${q} Pack = Rp ${tot.toLocaleString('id-ID')}\n`;
           }
         });
+        const dpAmmoVal = Math.max(0, parseFloat(document.getElementById("dpAmmoInput")?.value) || 0);
+        const sisaAmmoVal = Math.max(0, total - dpAmmoVal);
         text += `\n💵 **Total Tagihan Ammo: Rp ${total.toLocaleString('id-ID')}**`;
+        if (dpAmmoVal > 0) text += `\n🟡 **DP / Uang Muka: Rp ${dpAmmoVal.toLocaleString('id-ID')}**\n✅ **Sisa Pelunasan: Rp ${sisaAmmoVal.toLocaleString('id-ID')}**`;
 
         fetch(webhookUrl, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: text })
@@ -2837,7 +3240,10 @@
             text += `• ${t} x${q} = Rp ${tot.toLocaleString('id-ID')}\n`;
           }
         });
+        const dpItemVal = Math.max(0, parseFloat(document.getElementById("dpItemInput")?.value) || 0);
+        const sisaItemVal = Math.max(0, total - dpItemVal);
         text += `\n💵 **Total Pembelian / Fee: Rp ${total.toLocaleString('id-ID')}**`;
+        if (dpItemVal > 0) text += `\n🟡 **DP / Uang Muka: Rp ${dpItemVal.toLocaleString('id-ID')}**\n✅ **Sisa Pelunasan: Rp ${sisaItemVal.toLocaleString('id-ID')}**`;
 
         fetch(webhookUrl, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: text })
@@ -2866,7 +3272,11 @@
         }
       });
       if (!hasAmmo) text += `• -\n`;
-      text += `Total Tagihan Ammo: Rp ${totalAmmo.toLocaleString('id-ID')}\n\n`;
+      const dpAmmoCopy = Math.max(0, parseFloat(document.getElementById("dpAmmoInput")?.value) || 0);
+      const sisaAmmoCopy = Math.max(0, totalAmmo - dpAmmoCopy);
+      text += `Total Tagihan Ammo: Rp ${totalAmmo.toLocaleString('id-ID')}\n`;
+      if (dpAmmoCopy > 0) text += `DP: Rp ${dpAmmoCopy.toLocaleString('id-ID')} | Sisa: Rp ${sisaAmmoCopy.toLocaleString('id-ID')}\n`;
+      text += `\n`;
 
       text += `🔫 **Pembelian / Layanan:**\n`;
       let totalItem = 0;
@@ -2883,7 +3293,10 @@
         }
       });
       if (!hasItem) text += `• -\n`;
+      const dpItemCopy = Math.max(0, parseFloat(document.getElementById("dpItemInput")?.value) || 0);
+      const sisaItemCopy = Math.max(0, totalItem - dpItemCopy);
       text += `Total Pembelian / Fee: Rp ${totalItem.toLocaleString('id-ID')}\n`;
+      if (dpItemCopy > 0) text += `DP: Rp ${dpItemCopy.toLocaleString('id-ID')} | Sisa: Rp ${sisaItemCopy.toLocaleString('id-ID')}\n`;
 
       navigator.clipboard.writeText(text)
         .then(() => showCustomAlert("Ringkasan transaksi gabungan berhasil disalin ke clipboard!"))
