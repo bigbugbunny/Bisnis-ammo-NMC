@@ -154,7 +154,7 @@
 <body class="min-h-screen p-4 md:p-8">
   <div class="bg-ambient-glow"></div>
 
-  <div class="max-w-7xl mx-auto space-y-6">
+  <div class="w-full max-w-[1920px] mx-auto space-y-6">
     
     <!-- HEADER -->
     <div class="flex flex-col md:flex-row justify-between items-center bg-slate-900/90 p-6 rounded-2xl border border-red-900/40 shadow-2xl">
@@ -346,18 +346,29 @@
 
     <!-- KALKULASI & ANALISA BISNIS AMMO (UPGRADE KOMPLEKS) -->
     <div id="sectionBahan" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Kolom Kiri: Input & Kontrol Persenan Fleksibel -->
-        <div class="space-y-6">
+      <!-- BARIS ATAS: Pilih Tipe Box Ammo (Full Width, Rapi Horizontal) -->
+      <div class="glass-card p-5 rounded-2xl shadow-lg space-y-4 border border-amber-500/30">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+                <i class="fa-solid fa-boxes-stacked"></i> Pilih Tipe Box Ammo (Aktif)
+              </h2>
+              <button type="button" onclick="openAmmoCatalogModal()" class="editor-only text-[11px] bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-plus"></i> Kelola
+              </button>
+            </div>
+            <div id="ammoVisualGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+            <select id="craftAmmoType" onchange="selectAmmoCatalog(this.value)" class="hidden">
+              <option value="9">Box Ammo 9</option>
+              <option value="45">Box Ammo 45</option>
+            </select>
+          </div>
+
+      <!-- GRID UTAMA: Kiri (Kontrol/Input) & Kanan (Hasil Analisa Lengkap) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Kolom Kiri (4/12): Sticky Input Resep & Atur Persenan -->
+        <div class="lg:col-span-4 xl:col-span-3 space-y-6 lg:sticky lg:top-6">
           <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4">
             <h2 class="text-lg font-bold text-amber-400 flex items-center gap-2"><i class="fa-solid fa-sliders"></i> Input Resep Ammo</h2>
-            <div>
-              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Tipe Box Ammo</label>
-              <select id="craftAmmoType" onchange="calcBahan()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white font-bold focus:outline-none focus:border-amber-400">
-                <option value="45">Box Ammo 45 (45 Alum, 15 Emas, 60 Scrap, 35 Steel, 1 BP)</option>
-                <option value="9">Box Ammo 9 (35 Copper, 10 Emas, 40 Scrap, 25 Steel, 1 BP)</option>
-              </select>
-            </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Jumlah Box</label>
@@ -365,8 +376,12 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Harga 1 BP ($)</label>
-                <input type="number" id="craftBpPrice" value="0" min="0" oninput="calcBahan()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-400" placeholder="0 = Gratis">
+                <input type="number" id="craftBpPrice" value="5000" min="0" oninput="calcBahan()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-400" placeholder="5000">
               </div>
+            </div>
+            <div class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-2.5 flex items-center justify-between text-[11px]">
+              <span class="text-gray-300"><i class="fa-solid fa-circle-info text-amber-400 mr-1"></i> Limit Server: <b class="text-amber-300">150 BP / Minggu</b></span>
+              <span class="text-emerald-400 font-bold">Melimpah: &gt;150% (225 Box)</span>
             </div>
             <div>
               <label class="block text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-1">Target Harga Jual / Box ($)</label>
@@ -390,7 +405,6 @@
               <div id="cekBahanStatus" class="mt-2 text-xs font-bold p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">🟢 Harga Wajar / Borong</div>
             </div>
           </div>
-
           <!-- Kontrol Persenan Fleksibel -->
           <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4 border border-blue-500/30">
             <h2 class="text-sm font-bold text-blue-400 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-percent"></i> Atur Persenan & Rasio</h2>
@@ -422,10 +436,36 @@
             </div>
             <p class="text-[11px] text-gray-400">Grosir & Eceran dihitung di atas <b>HPP Aman (+Buffer%)</b>. Ops + Kas Bebas membagi <b>Profit Bersih</b>.</p>
           </div>
+          <!-- Money Management 4 Pos Kas -->
+          <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4">
+            <h2 class="text-sm font-bold text-purple-400 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-vault"></i> Money Management (Alokasi 4 Pos Kas)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-amber-500/30">
+                <div class="text-[11px] text-amber-400 font-bold uppercase">1. Modal Putar Wajib</div>
+                <div id="posModalWajib" class="text-base font-black text-white mt-1">$0</div>
+                <div class="text-[10px] text-gray-500 mt-0.5">HPP Asli + BP (Wajib Balik)</div>
+              </div>
+              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-blue-500/30">
+                <div class="text-[11px] text-blue-400 font-bold uppercase">2. Dana Cadangan</div>
+                <div id="posBuffer" class="text-base font-black text-white mt-1">$0</div>
+                <div class="text-[10px] text-gray-500 mt-0.5">Selisih Buffer Risiko</div>
+              </div>
+              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-emerald-500/30">
+                <div id="labelPosOps" class="text-[11px] text-emerald-400 font-bold uppercase">3. Kas Ops/Perang (30%)</div>
+                <div id="posOps" class="text-base font-black text-white mt-1">$0</div>
+                <div class="text-[10px] text-gray-500 mt-0.5">Dari Profit Bersih</div>
+              </div>
+              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-purple-500/30">
+                <div id="labelPosBebas" class="text-[11px] text-purple-400 font-bold uppercase">4. Kas Bebas Klub (70%)</div>
+                <div id="posBebas" class="text-base font-black text-white mt-1">$0</div>
+                <div class="text-[10px] text-gray-500 mt-0.5">Profit Murni Klub</div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- Kolom Kanan: Hasil Analisa, Zona Harga, Money Management & Radar Stok -->
-        <div class="lg:col-span-2 space-y-6">
+        <!-- Kolom Kanan (8/12 - 9/12): Dashboard Analisa & Tabel Lega -->
+        <div class="lg:col-span-8 xl:col-span-9 space-y-6 min-w-0">
           <!-- Status Zona Harga -->
           <div id="ammoZoneBanner" class="glass-card p-5 rounded-2xl border border-emerald-500/40 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
             <div>
@@ -438,6 +478,8 @@
             </button>
           </div>
 
+          <!-- Perbandingan Modal & Radar Stok Brankas (Bersebelahan) -->
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
           <!-- Perbandingan HPP Asli vs Buffer -->
           <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4">
             <h2 class="text-lg font-bold text-amber-400 flex items-center justify-between">
@@ -462,6 +504,26 @@
               </div>
             </div>
             <div id="craftRecipeList" class="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs pt-1"></div>
+          </div>
+
+          <!-- Radar Stok Brankas & Harga Beli Dinamis Supplier -->
+          <div class="glass-card p-6 rounded-2xl shadow-lg space-y-3 border border-cyan-500/30">
+            <h2 class="text-md font-bold text-cyan-400 flex items-center gap-2"><i class="fa-solid fa-radar"></i> Radar Stok Brankas & Harga Beli Supplier Dinamis</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-700 text-gray-400 uppercase">
+                    <th class="p-2">Bahan</th>
+                    <th class="p-2 text-right">Stok Brankas</th>
+                    <th class="p-2 text-center">Status</th>
+                    <th class="p-2 text-right">Rekom. Beli</th>
+                    <th class="p-2">Instruksi Pengurus</th>
+                  </tr>
+                </thead>
+                <tbody id="supplierRadarBody" class="divide-y divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
           </div>
 
           <!-- Tabel Utama Terpadu: Beli Bahan -> Modal -> Harga Jual -->
@@ -546,51 +608,6 @@
             </div>
           </div>
 
-          <!-- Money Management 4 Pos Kas -->
-          <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4">
-            <h2 class="text-lg font-bold text-purple-400 flex items-center gap-2"><i class="fa-solid fa-vault"></i> Money Management (Alokasi 4 Pos Kas)</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-amber-500/30">
-                <div class="text-[11px] text-amber-400 font-bold uppercase">1. Modal Putar Wajib</div>
-                <div id="posModalWajib" class="text-lg font-black text-white mt-1">$0</div>
-                <div class="text-[10px] text-gray-500 mt-0.5">HPP Asli + BP (Wajib Balik)</div>
-              </div>
-              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-blue-500/30">
-                <div class="text-[11px] text-blue-400 font-bold uppercase">2. Dana Cadangan</div>
-                <div id="posBuffer" class="text-lg font-black text-white mt-1">$0</div>
-                <div class="text-[10px] text-gray-500 mt-0.5">Selisih Buffer Risiko</div>
-              </div>
-              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-emerald-500/30">
-                <div id="labelPosOps" class="text-[11px] text-emerald-400 font-bold uppercase">3. Kas Ops/Perang (30%)</div>
-                <div id="posOps" class="text-lg font-black text-white mt-1">$0</div>
-                <div class="text-[10px] text-gray-500 mt-0.5">Dari Profit Bersih</div>
-              </div>
-              <div class="bg-slate-900/80 p-3.5 rounded-xl border border-purple-500/30">
-                <div id="labelPosBebas" class="text-[11px] text-purple-400 font-bold uppercase">4. Kas Bebas Klub (70%)</div>
-                <div id="posBebas" class="text-lg font-black text-white mt-1">$0</div>
-                <div class="text-[10px] text-gray-500 mt-0.5">Profit Murni Klub</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Radar Stok Brankas & Harga Beli Dinamis Supplier -->
-          <div class="glass-card p-6 rounded-2xl shadow-lg space-y-3 border border-cyan-500/30">
-            <h2 class="text-md font-bold text-cyan-400 flex items-center gap-2"><i class="fa-solid fa-radar"></i> Radar Stok Brankas & Harga Beli Supplier Dinamis</h2>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="border-b border-slate-700 text-gray-400 uppercase">
-                    <th class="p-2">Bahan</th>
-                    <th class="p-2 text-right">Stok Brankas</th>
-                    <th class="p-2 text-center">Status</th>
-                    <th class="p-2 text-right">Rekom. Beli</th>
-                    <th class="p-2">Instruksi Pengurus</th>
-                  </tr>
-                </thead>
-                <tbody id="supplierRadarBody" class="divide-y divide-slate-800"></tbody>
-              </table>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -917,6 +934,74 @@
 
   </div>
 
+  <!-- MODAL KELOLA KATALOG AMMO DINAMIS -->
+  <div id="ammoCatalogModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-4xl max-h-[90vh] rounded-2xl border border-amber-500/40 flex flex-col overflow-hidden animate-modal-in">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+        <div>
+          <h3 class="text-base font-black text-amber-400 flex items-center gap-2"><i class="fa-solid fa-boxes-stacked"></i> Kelola Katalog & Data Ammo</h3>
+          <p class="text-[11px] text-gray-400 mt-0.5">Tambah jenis ammo baru, upload/pilih gambar, atau aktif/nonaktifkan item tanpa edit kode HTML. Tersimpan langsung ke Firebase.</p>
+        </div>
+        <button type="button" onclick="closeAmmoCatalogModal()" class="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-5">
+        <div class="md:col-span-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-gray-300 uppercase tracking-wider">Daftar Semua Ammo</h4>
+            <button type="button" onclick="prepareNewAmmoItem()" class="text-[11px] bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-2.5 py-1 rounded-lg font-bold cursor-pointer">+ Baru</button>
+          </div>
+          <div id="ammoModalList" class="space-y-2"></div>
+        </div>
+        <div class="md:col-span-7 bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3.5">
+          <h4 id="ammoFormTitle" class="text-sm font-bold text-white border-b border-slate-800 pb-2">Tambah Data Ammo Baru</h4>
+          <input type="hidden" id="ammoEditKey" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Nama Item</label>
+              <input type="text" id="ammoFormName" placeholder="Contoh: Box Ammo 9" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-amber-400">
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Target Harga Jual / Box ($)</label>
+              <input type="number" id="ammoFormSellPrice" value="22000" min="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-emerald-400 font-bold focus:outline-none focus:border-amber-400">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <div>
+              <label class="block text-[11px] text-gray-400 mb-1">Upload Gambar (Opsional)</label>
+              <input type="file" id="ammoFormImgFile" accept="image/*" onchange="handleAmmoImgUpload(event)" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-1.5 text-[11px] text-gray-300 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:bg-amber-500 file:text-black file:font-bold">
+              <input type="text" id="ammoFormImgUrl" placeholder="Atau tempel URL gambar..." oninput="previewAmmoImgUrl(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-[11px] text-white mt-2 focus:outline-none focus:border-amber-400">
+            </div>
+            <div class="border border-dashed border-slate-700 rounded-lg p-2 h-24 bg-slate-950 flex items-center justify-center">
+              <img id="ammoFormImgPreview" src="" alt="Preview" class="max-h-20 object-contain hidden rounded">
+              <span id="ammoFormImgPlaceholder" class="text-[11px] text-gray-500">Preview Gambar</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="ammoFormActive" checked class="w-4 h-4 accent-amber-500 rounded">
+            <label for="ammoFormActive" class="text-xs text-gray-300">Tampilkan sebagai <span class="text-emerald-400 font-bold">Aktif</span> (muncul di kalkulator)</label>
+          </div>
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <div class="text-xs font-bold text-gray-300">Resep Material per 1 Box</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+              <div><label class="text-gray-400">Aluminium</label><input type="number" id="recAlum" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-white"></div>
+              <div><label class="text-gray-400">Copper</label><input type="number" id="recCopper" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-white"></div>
+              <div><label class="text-gray-400">Emas</label><input type="number" id="recEmas" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-white"></div>
+              <div><label class="text-gray-400">Metal Scrap</label><input type="number" id="recScrap" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-white"></div>
+              <div><label class="text-gray-400">Steel</label><input type="number" id="recSteel" min="0" value="0" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-white"></div>
+              <div><label class="text-gray-400">Blueprint Ammo</label><input type="number" id="recBP" min="0" value="1" class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-white"></div>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button type="button" onclick="prepareNewAmmoItem()" class="px-3 py-2 rounded-lg text-xs text-gray-300 hover:bg-slate-800 cursor-pointer">Bersihkan</button>
+            <button type="button" onclick="saveAmmoCatalogItem()" class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black cursor-pointer">Simpan ke Firebase</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     let currentUserRole = "viewer";
 
@@ -1169,19 +1254,66 @@
       "Box Ammo 9": 0
     };
 
-    const ammoNewRecipes = {
-      "45": { name: "Box Ammo 45", Aluminium: 45, Emas: 15, "Metal Scrap": 60, Steel: 35, "Blueprint Ammo": 1 },
-      "9": { name: "Box Ammo 9", Copper: 35, Emas: 10, "Metal Scrap": 40, Steel: 25, "Blueprint Ammo": 1 }
+    const DEFAULT_IMG_9MM = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 130">
+      <defs>
+        <linearGradient id="bg9" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#090d16"/></linearGradient>
+        <linearGradient id="box9" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+        <linearGradient id="brass9" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#b45309"/><stop offset="45%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#92400e"/></linearGradient>
+      </defs>
+      <rect width="240" height="130" rx="14" fill="url(#bg9)" stroke="#f59e0b" stroke-opacity="0.5" stroke-width="2"/>
+      <rect x="26" y="28" width="132" height="74" rx="8" fill="url(#box9)" stroke="#f59e0b" stroke-width="2"/>
+      <rect x="26" y="28" width="132" height="18" rx="6" fill="#f59e0b"/>
+      <text x="92" y="41" font-family="Arial,sans-serif" font-size="10" font-weight="900" fill="#0f172a" text-anchor="middle" letter-spacing="1">NAKAMA AMMO BOX</text>
+      <text x="92" y="74" font-family="Arial,sans-serif" font-size="26" font-weight="900" fill="#fbbf24" text-anchor="middle">9MM</text>
+      <text x="92" y="92" font-family="Arial,sans-serif" font-size="9" font-weight="bold" fill="#94a3b8" text-anchor="middle" letter-spacing="1">FMJ • PARABELLUM</text>
+      <g transform="translate(174,26)">
+        <path d="M10 18 Q10 2 18 2 Q26 2 26 18 Z" fill="url(#brass9)"/>
+        <rect x="9" y="18" width="18" height="46" rx="2" fill="url(#brass9)"/>
+        <rect x="7" y="64" width="22" height="5" rx="1" fill="#78350f"/>
+      </g>
+      <g transform="translate(198,38)">
+        <path d="M8 14 Q8 2 15 2 Q22 2 22 14 Z" fill="url(#brass9)"/>
+        <rect x="7" y="14" width="16" height="38" rx="2" fill="url(#brass9)"/>
+        <rect x="5" y="52" width="20" height="5" rx="1" fill="#78350f"/>
+      </g>
+    </svg>`);
+    const DEFAULT_IMG_45 = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 130">
+      <defs>
+        <linearGradient id="bg45" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#090d16"/></linearGradient>
+        <linearGradient id="box45" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+        <linearGradient id="brass45" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#991b1b"/><stop offset="45%" stop-color="#f87171"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient>
+      </defs>
+      <rect width="240" height="130" rx="14" fill="url(#bg45)" stroke="#ef4444" stroke-opacity="0.5" stroke-width="2"/>
+      <rect x="26" y="28" width="132" height="74" rx="8" fill="url(#box45)" stroke="#ef4444" stroke-width="2"/>
+      <rect x="26" y="28" width="132" height="18" rx="6" fill="#ef4444"/>
+      <text x="92" y="41" font-family="Arial,sans-serif" font-size="10" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="1">NAKAMA AMMO BOX</text>
+      <text x="92" y="74" font-family="Arial,sans-serif" font-size="24" font-weight="900" fill="#f87171" text-anchor="middle">.45 ACP</text>
+      <text x="92" y="92" font-family="Arial,sans-serif" font-size="9" font-weight="bold" fill="#94a3b8" text-anchor="middle" letter-spacing="1">HEAVY • CALIBER</text>
+      <g transform="translate(174,26)">
+        <path d="M10 18 Q10 2 20 2 Q30 2 30 18 Z" fill="url(#brass45)"/>
+        <rect x="9" y="18" width="22" height="46" rx="2" fill="url(#brass45)"/>
+        <rect x="7" y="64" width="26" height="5" rx="1" fill="#450a0a"/>
+      </g>
+    </svg>`);
+
+    let ammoNewRecipes = {
+      "9": { name: "Box Ammo 9", Copper: 35, Emas: 10, "Metal Scrap": 40, Steel: 25, "Blueprint Ammo": 1, active: true, sellPrice: 22000, image: DEFAULT_IMG_9MM },
+      "45": { name: "Box Ammo 45", Aluminium: 45, Emas: 15, "Metal Scrap": 60, Steel: 35, "Blueprint Ammo": 1, active: false, sellPrice: 22000, image: DEFAULT_IMG_45 }
     };
+    let ammoTempImg = "";
+
+    const WEEKLY_BP_LIMIT = 150;
+    const MELIMPAH_MULT = 1.5; // 150% dari jatah BP mingguan (225 Box)
+    const RECYCLE_WEEKLY_TARGET = 15000;
 
     const stockThresholds = {
-      "Aluminium": { min2: 90, min5: 225, isEmas: false },
-      "Copper": { min2: 70, min5: 175, isEmas: false },
-      "Metal Scrap": { min2: 120, min5: 300, isEmas: false },
-      "Steel": { min2: 70, min5: 175, isEmas: false },
-      "Emas": { min2: 30, min5: 75, isEmas: true },
-      "Barang Recycle": { min2: 100, min5: 250, isEmas: false },
-      "Blueprint Ammo": { min2: 2, min5: 10, isBP: true }
+      "Aluminium": { min2: 2025, min5: 45 * Math.round(WEEKLY_BP_LIMIT * MELIMPAH_MULT), isEmas: false },
+      "Copper": { min2: 2625, min5: 35 * Math.round(WEEKLY_BP_LIMIT * MELIMPAH_MULT), isEmas: false }, // Melimpah > 7.875
+      "Metal Scrap": { min2: 3000, min5: 40 * Math.round(WEEKLY_BP_LIMIT * MELIMPAH_MULT), isEmas: false }, // Melimpah > 9.000
+      "Steel": { min2: 1875, min5: 25 * Math.round(WEEKLY_BP_LIMIT * MELIMPAH_MULT), isEmas: false }, // Melimpah > 5.625
+      "Emas": { min2: 750, min5: 10 * Math.round(WEEKLY_BP_LIMIT * MELIMPAH_MULT), isEmas: true }, // Melimpah > 2.250
+      "Barang Recycle": { min2: 7500, min5: RECYCLE_WEEKLY_TARGET, isEmas: false, isRecycle: true }, // Wajib 15.000 / minggu
+      "Blueprint Ammo": { min2: 75, min5: Math.round(WEEKLY_BP_LIMIT * MELIMPAH_MULT), isBP: true } // Melimpah > 225
     };
 
     let vaultStock = { ...defaultVaultStock };
@@ -1232,6 +1364,248 @@
       groupsData = data || {};
       updateGroupSelectOptions();
     });
+
+    db.ref('ammo_catalog').on('value', (snapshot) => {
+      const data = snapshot.val();
+      if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+        ammoNewRecipes = data;
+      }
+      renderAmmoCatalogUI();
+      calcBahan();
+    });
+
+    function saveAmmoCatalogToCloud() {
+      db.ref('ammo_catalog').set(ammoNewRecipes);
+    }
+
+    function safeAmmoKey(str) {
+      return (str || 'ammo').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'ammo_' + Date.now();
+    }
+
+    function getRecipeSummary(rec) {
+      const parts = [];
+      if (rec.Aluminium) parts.push(`${rec.Aluminium} Alum`);
+      if (rec.Copper) parts.push(`${rec.Copper} Copper`);
+      if (rec.Emas) parts.push(`${rec.Emas} Emas`);
+      if (rec["Metal Scrap"]) parts.push(`${rec["Metal Scrap"]} Scrap`);
+      if (rec.Steel) parts.push(`${rec.Steel} Steel`);
+      if (rec["Blueprint Ammo"]) parts.push(`${rec["Blueprint Ammo"]} BP`);
+      return parts.join(', ');
+    }
+
+    function renderAmmoCatalogUI() {
+      const selectEl = document.getElementById("craftAmmoType");
+      const gridEl = document.getElementById("ammoVisualGrid");
+      if (!selectEl || !gridEl) return;
+
+      const keys = Object.keys(ammoNewRecipes);
+      const activeKeys = keys.filter(k => ammoNewRecipes[k].active !== false);
+      const displayKeys = activeKeys.length > 0 ? activeKeys : keys;
+
+      let currentVal = selectEl.value;
+      if (!displayKeys.includes(currentVal)) {
+        currentVal = displayKeys[0];
+      }
+
+      selectEl.innerHTML = displayKeys.map(k => {
+        const rec = ammoNewRecipes[k];
+        return `<option value="${k}" ${k === currentVal ? 'selected' : ''}>${rec.name} (${getRecipeSummary(rec)})</option>`;
+      }).join('');
+      selectEl.value = currentVal;
+
+      gridEl.innerHTML = displayKeys.map(k => {
+        const rec = ammoNewRecipes[k];
+        const isSel = k === currentVal;
+        const imgSrc = rec.image || (k === '45' ? DEFAULT_IMG_45 : DEFAULT_IMG_9MM);
+        const colSpan = '';
+        return `
+          <div onclick="selectAmmoCatalog('${k}')" class="${colSpan} cursor-pointer rounded-xl p-2.5 border transition flex flex-row items-center gap-3 ${isSel ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400 shadow-lg' : 'bg-slate-900/70 border-slate-800 hover:border-amber-500/40'}">
+            <div class="w-24 h-16 rounded-lg overflow-hidden bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
+              <img src="${imgSrc}" alt="${rec.name}" class="w-full h-full object-contain p-1" onerror="this.src='${DEFAULT_IMG_9MM}'">
+            </div>
+            <div class="flex-1 min-w-0 flex flex-col justify-center gap-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-sm font-black text-white truncate">${rec.name}</div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isSel ? 'bg-amber-500 text-black' : 'bg-slate-800 text-amber-300'}">${isSel ? 'DIPILIH' : 'PILIH'}</span>
+              </div>
+              <div class="text-[10px] text-gray-400 truncate">${getRecipeSummary(rec)}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function selectAmmoCatalog(key) {
+      const selectEl = document.getElementById("craftAmmoType");
+      if (selectEl) selectEl.value = key;
+      autoUseEceranPublik = true;
+      renderAmmoCatalogUI();
+      calcBahan();
+    }
+
+    function openAmmoCatalogModal() {
+      document.getElementById("ammoCatalogModal").classList.remove("hidden");
+      renderAmmoModalList();
+      prepareNewAmmoItem();
+    }
+
+    function closeAmmoCatalogModal() {
+      document.getElementById("ammoCatalogModal").classList.add("hidden");
+    }
+
+    function renderAmmoModalList() {
+      const listEl = document.getElementById("ammoModalList");
+      if (!listEl) return;
+      listEl.innerHTML = Object.keys(ammoNewRecipes).map(k => {
+        const rec = ammoNewRecipes[k];
+        const isActive = rec.active !== false;
+        const imgSrc = rec.image || (k === '45' ? DEFAULT_IMG_45 : DEFAULT_IMG_9MM);
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <img src="${imgSrc}" class="w-10 h-7 rounded object-cover border border-slate-700 shrink-0" onerror="this.src='${DEFAULT_IMG_9MM}'">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${rec.name}</div>
+                <div class="text-[10px] ${isActive ? 'text-emerald-400' : 'text-gray-500'}">${isActive ? '● Aktif' : '○ Nonaktif'}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="toggleAmmoActive('${k}')" class="px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${isActive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-gray-300'}">${isActive ? 'Matikan' : 'Aktifkan'}</button>
+              <button type="button" onclick="editAmmoItem('${k}')" class="px-2 py-1 rounded text-[10px] bg-amber-500/20 text-amber-300 cursor-pointer">Edit</button>
+              <button type="button" onclick="deleteAmmoItem('${k}')" class="px-2 py-1 rounded text-[10px] bg-red-500/20 text-red-400 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleAmmoActive(key) {
+      if (!ammoNewRecipes[key]) return;
+      ammoNewRecipes[key].active = ammoNewRecipes[key].active === false ? true : false;
+      saveAmmoCatalogToCloud();
+      renderAmmoModalList();
+      renderAmmoCatalogUI();
+      calcBahan();
+    }
+
+    function deleteAmmoItem(key) {
+      if (Object.keys(ammoNewRecipes).length <= 1) {
+        showCustomAlert("Minimal harus ada 1 data ammo di katalog!", "error");
+        return;
+      }
+      showCustomConfirm("HAPUS DATA AMMO", `Hapus ${ammoNewRecipes[key]?.name || key} dari katalog?`, "HAPUS", () => {
+        delete ammoNewRecipes[key];
+        saveAmmoCatalogToCloud();
+        renderAmmoModalList();
+        renderAmmoCatalogUI();
+        calcBahan();
+      });
+    }
+
+    function prepareNewAmmoItem() {
+      document.getElementById("ammoFormTitle").innerText = "Tambah Data Ammo Baru";
+      document.getElementById("ammoEditKey").value = "";
+      document.getElementById("ammoFormName").value = "";
+      document.getElementById("ammoFormSellPrice").value = 22000;
+      document.getElementById("ammoFormActive").checked = true;
+      document.getElementById("ammoFormImgFile").value = "";
+      document.getElementById("ammoFormImgUrl").value = "";
+      ammoTempImg = "";
+      updateAmmoImgPreview("");
+      document.getElementById("recAlum").value = 0;
+      document.getElementById("recCopper").value = 0;
+      document.getElementById("recEmas").value = 0;
+      document.getElementById("recScrap").value = 0;
+      document.getElementById("recSteel").value = 0;
+      document.getElementById("recBP").value = 1;
+    }
+
+    function editAmmoItem(key) {
+      const rec = ammoNewRecipes[key];
+      if (!rec) return;
+      document.getElementById("ammoFormTitle").innerText = `Edit: ${rec.name}`;
+      document.getElementById("ammoEditKey").value = key;
+      document.getElementById("ammoFormName").value = rec.name || "";
+      document.getElementById("ammoFormSellPrice").value = rec.sellPrice || 22000;
+      document.getElementById("ammoFormActive").checked = rec.active !== false;
+      document.getElementById("ammoFormImgFile").value = "";
+      const isData = (rec.image || "").startsWith("data:");
+      document.getElementById("ammoFormImgUrl").value = isData ? "" : (rec.image || "");
+      ammoTempImg = rec.image || "";
+      updateAmmoImgPreview(ammoTempImg);
+      document.getElementById("recAlum").value = rec.Aluminium || 0;
+      document.getElementById("recCopper").value = rec.Copper || 0;
+      document.getElementById("recEmas").value = rec.Emas || 0;
+      document.getElementById("recScrap").value = rec["Metal Scrap"] || 0;
+      document.getElementById("recSteel").value = rec.Steel || 0;
+      document.getElementById("recBP").value = rec["Blueprint Ammo"] || 0;
+    }
+
+    function handleAmmoImgUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        ammoTempImg = e.target.result;
+        document.getElementById("ammoFormImgUrl").value = "";
+        updateAmmoImgPreview(ammoTempImg);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewAmmoImgUrl(url) {
+      if (url.trim()) {
+        ammoTempImg = url.trim();
+        updateAmmoImgPreview(ammoTempImg);
+      }
+    }
+
+    function updateAmmoImgPreview(src) {
+      const img = document.getElementById("ammoFormImgPreview");
+      const ph = document.getElementById("ammoFormImgPlaceholder");
+      if (src) {
+        img.src = src;
+        img.classList.remove("hidden");
+        ph.classList.add("hidden");
+      } else {
+        img.classList.add("hidden");
+        ph.classList.remove("hidden");
+      }
+    }
+
+    function saveAmmoCatalogItem() {
+      const editKey = document.getElementById("ammoEditKey").value.trim();
+      const name = document.getElementById("ammoFormName").value.trim();
+      if (!name) {
+        showCustomAlert("Nama item ammo wajib diisi!", "error");
+        return;
+      }
+      const key = editKey || safeAmmoKey(name);
+      const newObj = {
+        name,
+        sellPrice: Number(document.getElementById("ammoFormSellPrice").value) || 0,
+        active: document.getElementById("ammoFormActive").checked,
+        image: ammoTempImg || DEFAULT_IMG_9MM
+      };
+      const alum = Number(document.getElementById("recAlum").value) || 0;
+      const copper = Number(document.getElementById("recCopper").value) || 0;
+      const emas = Number(document.getElementById("recEmas").value) || 0;
+      const scrap = Number(document.getElementById("recScrap").value) || 0;
+      const steel = Number(document.getElementById("recSteel").value) || 0;
+      const bp = Number(document.getElementById("recBP").value) || 0;
+      if (alum > 0) newObj.Aluminium = alum;
+      if (copper > 0) newObj.Copper = copper;
+      if (emas > 0) newObj.Emas = emas;
+      if (scrap > 0) newObj["Metal Scrap"] = scrap;
+      if (steel > 0) newObj.Steel = steel;
+      if (bp > 0) newObj["Blueprint Ammo"] = bp;
+
+      ammoNewRecipes[key] = newObj;
+      saveAmmoCatalogToCloud();
+      renderAmmoModalList();
+      renderAmmoCatalogUI();
+      calcBahan();
+      prepareNewAmmoItem();
+      showCustomAlert(`Data <b>${name}</b> berhasil disimpan ke Firebase!`);
+    }
 
     function saveDataToCloud() {
       const cleanInventory = {};
@@ -1974,6 +2348,7 @@
     }
 
     let lastAmmoAnalysisText = "";
+    let autoUseEceranPublik = true;
 
 
     function calcBuyMaterial() {
@@ -2005,7 +2380,7 @@
       const type = document.getElementById("craftAmmoType").value;
       const qty = Math.max(1, parseInt(document.getElementById("craftPackQty").value) || 1);
       const bpPrice = parseFloat(document.getElementById("craftBpPrice").value) || 0;
-      const sellPrice = parseFloat(document.getElementById("craftSellPrice").value) || 0;
+      let sellPrice = parseFloat(document.getElementById("craftSellPrice").value) || 0;
       const baseUmum = parseFloat(document.getElementById("baseUmumPrice").value) || 50;
       const baseEmas = parseFloat(document.getElementById("baseEmasPrice").value) || 92;
 
@@ -2025,7 +2400,7 @@
       let bahanAsliUnit = 0;
       let recipeHtml = "";
       for (let key in rec) {
-        if (key === "name") continue;
+        if (key === "name" || key === "active" || key === "sellPrice" || key === "image") continue;
         const unitQty = rec[key];
         const totQty = unitQty * qty;
         let p = 0;
@@ -2044,13 +2419,21 @@
 
       const hppAsliUnit = bahanAsliUnit + bpPrice;
       const hppBufferUnit = (bahanAsliUnit * bufMult) + bpPrice;
+      const roundSell = (val) => Math.round(val / 100) * 100;
+      const priceGrosir = roundSell(hppBufferUnit * (1 + pctGrosir / 100));
+      const priceEceran = roundSell(hppBufferUnit * (1 + pctEceran / 100));
+      const pricePerang = roundSell((hppAsliUnit + hppBufferUnit) / 2);
+
+      if (autoUseEceranPublik) {
+        sellPrice = priceEceran;
+        const spEl = document.getElementById("craftSellPrice");
+        if (spEl) spEl.value = sellPrice;
+        autoUseEceranPublik = false;
+      }
+
       const totalHppAsli = hppAsliUnit * qty;
       const totalHppBuffer = hppBufferUnit * qty;
       const totalOmset = sellPrice * qty;
-
-      const priceGrosir = hppBufferUnit * (1 + pctGrosir / 100);
-      const priceEceran = hppBufferUnit * (1 + pctEceran / 100);
-      const pricePerang = Math.round((hppAsliUnit + hppBufferUnit) / 2);
 
       document.getElementById("badgeCraftAmmo").innerText = `${rec.name} x${qty} Box`;
       document.getElementById("labelHppBuffer").innerText = `HPP Aman (+${pctBuffer}% + BP)`;
@@ -2109,7 +2492,7 @@
           buyUmum: baseUmum,
           buyEmas: baseEmas,
           modalBox: hppAsliUnit,
-          price: hppAsliUnit - 1,
+          price: Math.floor((hppAsliUnit - 1) / 100) * 100,
           color: "text-red-400",
           noBtn: true
         },
@@ -2126,7 +2509,7 @@
           buyUmum: baseUmum * bufMult,
           buyEmas: baseEmas * bufMult,
           modalBox: hppBufferUnit,
-          price: hppBufferUnit,
+          price: Math.ceil(hppBufferUnit / 100) * 100,
           color: "text-yellow-400"
         },
         {
@@ -2208,7 +2591,19 @@
         let recPrice = "-";
         let note = "";
 
-        if (th.isBP) {
+        if (th.isRecycle) {
+          recPrice = `$${Math.round(baseUmum * 1.10)}`;
+          if (qtyStok < th.min2) {
+            statusHtml = `<span class="bg-red-500/20 text-red-400 px-2 py-0.5 rounded font-bold">KRITIS</span>`;
+            note = "PRIORITAS! Wajib ada 15.000/minggu (bahan mentah olahan semua bahan)";
+          } else if (qtyStok < th.min5) {
+            statusHtml = `<span class="bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded font-bold">CUKUP</span>`;
+            note = "Kejar target wajib 15.000/minggu untuk diolah";
+          } else {
+            statusHtml = `<span class="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded font-bold">MELIMPAH</span>`;
+            note = "Target wajib 15.000/minggu terpenuhi!";
+          }
+        } else if (th.isBP) {
           if (qtyStok < th.min2) {
             statusHtml = `<span class="bg-red-500/20 text-red-400 px-2 py-0.5 rounded font-bold">KRITIS</span>`;
             note = "Fokus berburu / restock BP";
@@ -2221,17 +2616,15 @@
           }
         } else {
           const base = th.isEmas ? baseEmas : baseUmum;
+          recPrice = `$${Math.round(base * 1.10)}`;
           if (qtyStok < th.min2) {
             statusHtml = `<span class="bg-red-500/20 text-red-400 px-2 py-0.5 rounded font-bold">KRITIS</span>`;
-            recPrice = `$${Math.round(base * bufMult)}`;
             note = "Beli bebas / prioritas cepat";
           } else if (qtyStok <= th.min5) {
             statusHtml = `<span class="bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded font-bold">NORMAL</span>`;
-            recPrice = `$${Math.round(base)}`;
             note = "Ambil rutin sesuai kebutuhan";
           } else {
             statusHtml = `<span class="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded font-bold">MELIMPAH</span>`;
-            recPrice = `$${Math.round(base * supMult)}`;
             note = "Tetap terima (ikat supplier), batasi kuota / barter";
           }
         }
@@ -2497,6 +2890,7 @@
         .catch(() => showCustomAlert("Gagal menyalin ringkasan ke clipboard.", "error"));
     }
 
+    renderAmmoCatalogUI();
     calcBahan();
   </script>
 </body>
