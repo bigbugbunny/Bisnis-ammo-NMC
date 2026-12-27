@@ -264,6 +264,15 @@
           </div>
           <div class="mt-6 flex justify-between items-center text-xs font-semibold text-emerald-400"><span>Kelola Member</span><i class="fa-solid fa-chevron-right"></i></div>
         </div>
+
+        <div onclick="showSection('sectionSaldoMember')" class="menu-card glass-card p-6 rounded-2xl cursor-pointer flex flex-col justify-between border border-teal-500/30">
+          <div>
+            <div class="w-12 h-12 bg-teal-500/20 text-teal-400 rounded-xl flex items-center justify-center text-xl mb-4 border border-teal-500/30"><i class="fa-solid fa-wallet"></i></div>
+            <h3 class="text-xl font-bold text-white mb-2">Saldo Member</h3>
+            <p class="text-sm text-gray-400">Dompet saldo anggota dari konversi setoran bahan & belanja barang di brankas pakai saldo.</p>
+          </div>
+          <div class="mt-6 flex justify-between items-center text-xs font-semibold text-teal-400"><span>Buka Saldo Member</span><i class="fa-solid fa-chevron-right"></i></div>
+        </div>
       </div>
     </div>
 
@@ -390,8 +399,8 @@
             <hr class="border-slate-700">
             <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider">🛒 Harga Dasar Disnaker ($)</h3>
             <div class="grid grid-cols-2 gap-3">
-              <div><label class="block text-[11px] text-gray-400 mb-1">Bahan Umum / pcs</label><input type="number" id="baseUmumPrice" value="50" min="0" oninput="calcBahan()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2 text-sm text-white focus:outline-none focus:border-amber-400"></div>
-              <div><label class="block text-[11px] text-gray-400 mb-1">Emas / pcs</label><input type="number" id="baseEmasPrice" value="92" min="0" oninput="calcBahan()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2 text-sm text-white focus:outline-none focus:border-amber-400"></div>
+              <div><label class="block text-[11px] text-gray-400 mb-1">Bahan Umum / pcs</label><input type="number" id="baseUmumPrice" value="55" min="0" oninput="calcBahan()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2 text-sm text-white focus:outline-none focus:border-amber-400"></div>
+              <div><label class="block text-[11px] text-gray-400 mb-1">Emas / pcs</label><input type="number" id="baseEmasPrice" value="95" min="0" oninput="calcBahan()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2 text-sm text-white focus:outline-none focus:border-amber-400"></div>
             </div>
             <div class="pt-1">
               <label class="block text-[11px] text-gray-400 mb-1">Cek Tawaran Warga (Detektor Beli Bahan)</label>
@@ -400,7 +409,7 @@
                   <option value="umum">Bahan Umum</option>
                   <option value="emas">Emas</option>
                 </select>
-                <input type="number" id="cekBahanHarga" value="50" min="0" oninput="calcBahan()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2 text-xs text-white focus:outline-none" placeholder="Harga tawaran">
+                <input type="number" id="cekBahanHarga" value="55" min="0" oninput="calcBahan()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2 text-xs text-white focus:outline-none" placeholder="Harga tawaran">
               </div>
               <div id="cekBahanStatus" class="mt-2 text-xs font-bold p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">🟢 Harga Wajar / Borong</div>
             </div>
@@ -557,7 +566,7 @@
               <i class="fa-solid fa-gavel"></i> Komparasi Perang Harga Beli Bahan (Rebutan Pemasok)
             </h2>
             <p class="text-[11px] text-gray-400">
-              Patokan harga beli ke warga/pemasok tanpa mengubah <b>Harga Dasar Disnaker</b> ($50 / $92).
+              Patokan harga beli ke warga/pemasok tanpa mengubah <b>Harga Dasar Disnaker</b> ($55 / $95).
             </p>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
@@ -675,12 +684,22 @@
       <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4 editor-only">
         <h2 id="formWargaTitle" class="text-lg font-bold text-emerald-400 flex items-center gap-2"><i class="fa-solid fa-cart-plus"></i> Form Transaksi Warga</h2>
         
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pb-2 border-b border-slate-700">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 pb-2 border-b border-slate-700">
           <div>
             <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Jenis Transaksi</label>
             <select id="wargaTxType" onchange="gantiLabelTxWarga()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-emerald-400 text-sm font-bold">
               <option value="beli">Beli dari Warga (Klub Keluar Kas)</option>
               <option value="jual">Jual ke Warga (Klub Terima Kas)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-amber-400 uppercase tracking-wider mb-1">Patokan Harga (Analisa Ammo)</label>
+            <select id="wargaPriceZone" onchange="syncHargaWargaFromAnalisa(true)" class="w-full bg-slate-900 border border-amber-500/40 rounded-xl p-3 text-amber-300 focus:outline-none focus:border-amber-400 text-sm font-bold">
+              <option value="0">🟢 Murah / Disnaker (0%)</option>
+              <option value="10" selected>🟡 Normal (+10%)</option>
+              <option value="supplier">🟠 Ikat Supplier (+%)</option>
+              <option value="buffer">🔴 Batas Perang (+% MAX)</option>
+              <option value="manual">✏️ Manual (Ketik Sendiri)</option>
             </select>
           </div>
           <div>
@@ -705,13 +724,8 @@
           <div id="beliBahanRowsContainer" class="space-y-3">
             <div class="beli-row grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
               <div class="md:col-span-4">
-                <select class="row-item w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none">
-                  <optgroup label="Bahan Ammo Baru"><option value="Aluminium">Aluminium</option><option value="Copper">Copper</option><option value="Emas">Emas</option><option value="Metal Scrap">Metal Scrap</option><option value="Steel">Steel</option><option value="Barang Recycle">Barang Recycle</option><option value="Blueprint Ammo">Blueprint Ammo</option></optgroup>
-                  <optgroup label="Box Ammo Baru"><option value="Box Ammo 45">Box Ammo 45</option><option value="Box Ammo 9">Box Ammo 9</option></optgroup>
-                  <optgroup label="Bahan Dasar"><option value="Iron">Iron</option><option value="Carbon">Carbon</option><option value="Glass">Glass</option><option value="Rubber">Rubber</option><option value="Plastik">Plastik</option><option value="Box Recycle">Box Recycle</option></optgroup>
-                  <optgroup label="Pack Ammo"><option value="Pack Ammo 50AE">Pack Ammo 50AE</option><option value="Pack Ammo 9MM">Pack Ammo 9MM</option><option value="Pack Ammo 38MM">Pack Ammo 38MM</option><option value="Pack Ammo 44MM">Pack Ammo 44MM</option></optgroup>
-                  <optgroup label="Barham"><option value="Kecubung">Kecubung</option><option value="Jamur">Jamur</option><option value="Weed">Weed</option><option value="Joint">Joint</option></optgroup>
-                  <optgroup label="Senjata & Item Lain"><option value="Vest">Vest</option><option value="Senjata DA">Senjata DA</option><option value="Senjata P50">Senjata P50</option><option value="Senjata TAC9">Senjata TAC9</option><option value="Senjata Ceramic">Senjata Ceramic</option><option value="Senjata Micro SMG">Senjata Micro SMG</option><option value="Senjata Mini SMG">Senjata Mini SMG</option><option value="Senjata Revolver Mk2">Senjata Revolver Mk2</option></optgroup>
+                <select class="row-item w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none" onchange="applyHargaAnalisaKeBaris(this.closest('.beli-row'))">
+                  <optgroup label="Bahan Ammo Baru"><option value="Copper">Copper</option><option value="Emas">Emas</option><option value="Metal Scrap">Metal Scrap</option><option value="Steel">Steel</option><option value="Barang Recycle">Barang Recycle</option></optgroup>
                 </select>
               </div>
               <div class="md:col-span-2"><input type="number" min="1" value="1" placeholder="Qty" class="row-qty w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none" oninput="hitungTotalBeliWarga()"></div>
@@ -721,9 +735,14 @@
             </div>
           </div>
 
-          <button type="button" onclick="tambahBarisBeli()" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/40 text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-plus"></i> Tambah Item Lain (+)
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="tambahBarisBeli()" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/40 text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-plus"></i> Tambah Item Lain (+)
+            </button>
+            <button type="button" onclick="syncHargaWargaFromAnalisa(true)" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-rotate"></i> Ambil Harga dari Analisa Ammo
+            </button>
+          </div>
         </div>
 
         <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4 mt-4">
@@ -1054,6 +1073,140 @@
 
   </div>
 
+    <!-- SALDO MEMBER (DOMPET SETORAN & BELANJA BRANKAS) -->
+    <div id="sectionSaldoMember" class="hidden space-y-6">
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass-card p-5 rounded-2xl border border-teal-500/30">
+          <div class="text-xs font-bold text-teal-400 uppercase tracking-wider flex items-center justify-between">
+            <span>Total Saldo Beredar</span><i class="fa-solid fa-coins text-lg"></i>
+          </div>
+          <div id="saldoTotalBeredar" class="text-2xl font-black text-white mt-2">$0</div>
+          <div class="text-[11px] text-gray-400 mt-1">Akumulasi seluruh anggota klub</div>
+        </div>
+        <div class="glass-card p-5 rounded-2xl border border-emerald-500/30">
+          <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center justify-between">
+            <span>Anggota Punya Saldo</span><i class="fa-solid fa-users text-lg"></i>
+          </div>
+          <div id="saldoJumlahPemilik" class="text-2xl font-black text-white mt-2">0 Member</div>
+          <div class="text-[11px] text-gray-400 mt-1">Aktif memiliki saldo &gt; $0</div>
+        </div>
+        <div class="glass-card p-5 rounded-2xl border border-amber-500/30">
+          <label class="text-xs font-bold text-amber-400 uppercase tracking-wider block mb-1.5"><i class="fa-solid fa-tags mr-1"></i> Patokan Konversi Setoran</label>
+          <select id="saldoRateZone" onchange="updateSaldoRatePreview()" class="w-full bg-slate-900 border border-amber-500/40 rounded-xl p-2 text-xs text-amber-300 font-bold focus:outline-none">
+            <option value="0">🟢 Murah / Disnaker (0%)</option>
+            <option value="10" selected>🟡 Normal (+10% — Default)</option>
+            <option value="supplier">🟠 Ikat Supplier (+%)</option>
+            <option value="buffer">🔴 Batas Perang (+% MAX)</option>
+          </select>
+          <div id="saldoRatePreviewText" class="text-[11px] text-gray-300 mt-1.5">Umum: $61/pcs • Emas: $105/pcs</div>
+        </div>
+      </div>
+
+      <!-- Form Belanja ke Brankas & Penyesuaian Manual -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Kiri: Belanja Brankas Pakai Saldo (7 cols) -->
+        <div class="lg:col-span-7 glass-card p-6 rounded-2xl shadow-lg space-y-4 border border-teal-500/30 editor-only">
+          <h2 class="text-lg font-bold text-teal-400 flex items-center gap-2"><i class="fa-solid fa-bag-shopping"></i> Belanja Barang Brankas Pakai Saldo</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Pilih Anggota (Pembeli)</label>
+              <select id="saldoShopMember" onchange="updateSaldoShopMemberInfo()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white font-bold focus:outline-none focus:border-teal-400"></select>
+              <div id="saldoShopCurrentText" class="text-xs text-teal-300 font-bold mt-1.5">Sisa Saldo: $0</div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Pilih Barang di Brankas</label>
+              <select id="saldoShopItem" onchange="autoFillSaldoShopPrice()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white font-bold focus:outline-none focus:border-teal-400"></select>
+              <div id="saldoShopStockText" class="text-xs text-blue-300 font-bold mt-1.5">Stok Brankas: 0</div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Jumlah (Qty)</label>
+              <input type="number" id="saldoShopQty" min="1" value="1" oninput="calcSaldoShopTotal()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white font-bold focus:outline-none focus:border-teal-400">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Harga Satuan ($) <span class="text-[10px] text-amber-400 normal-case">(Otomatis / Bisa Diedit)</span></label>
+              <input type="number" id="saldoShopPrice" min="0" value="0" oninput="calcSaldoShopTotal()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-emerald-400 font-bold focus:outline-none focus:border-teal-400">
+            </div>
+          </div>
+          <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div>
+              <span class="text-xs text-gray-400 block">Total Potong Saldo:</span>
+              <span id="saldoShopTotalText" class="text-xl font-black text-teal-400">$0</span>
+              <div id="saldoShopAfterText" class="text-[11px] text-gray-400 mt-0.5">Sisa setelah belanja: $0</div>
+            </div>
+            <button type="button" onclick="prosesBelanjaSaldoBrankas()" class="w-full sm:w-auto bg-teal-600 hover:bg-teal-500 text-white font-bold py-3 px-5 rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer text-xs">
+              <i class="fa-solid fa-check-to-slot"></i> Proses Belanja &amp; Update Brankas
+            </button>
+          </div>
+        </div>
+
+        <!-- Kanan: Top Up / Penyesuaian Manual Saldo (5 cols) -->
+        <div class="lg:col-span-5 glass-card p-6 rounded-2xl shadow-lg space-y-4 border border-purple-500/30 editor-only">
+          <h2 class="text-lg font-bold text-purple-400 flex items-center gap-2"><i class="fa-solid fa-sliders"></i> Top Up / Potong Saldo Manual</h2>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Nama Anggota</label>
+              <select id="saldoManualMember" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white font-bold focus:outline-none focus:border-purple-400"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Aksi</label>
+                <select id="saldoManualAction" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white font-bold focus:outline-none focus:border-purple-400">
+                  <option value="IN">Tambah (+)</option>
+                  <option value="OUT">Kurangi (-)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Nominal ($)</label>
+                <input type="number" id="saldoManualAmount" min="1" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white font-bold focus:outline-none focus:border-purple-400">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Keterangan</label>
+              <input type="text" id="saldoManualDesc" placeholder="Contoh: Bonus Event / Koreksi" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-purple-400">
+            </div>
+            <button type="button" onclick="prosesPenyesuaianSaldoManual()" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer text-xs">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan Penyesuaian Saldo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Daftar Saldo Seluruh Member -->
+      <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <h2 class="text-lg font-bold text-gray-100 flex items-center gap-2"><i class="fa-solid fa-address-book text-teal-400"></i> Daftar Saldo Anggota Klub</h2>
+          <input type="text" id="saldoSearchInput" oninput="renderSaldoMemberTable()" placeholder="Cari nama anggota..." class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-teal-400 w-full sm:w-56">
+        </div>
+        <div id="saldoMemberTableBody" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div class="col-span-full p-4 text-center text-gray-500 text-sm">Memuat data saldo...</div>
+        </div>
+      </div>
+
+      <!-- Riwayat Mutasi Saldo -->
+      <div class="glass-card p-6 rounded-2xl shadow-lg space-y-4">
+        <h2 class="text-lg font-bold text-gray-200 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-amber-400"></i> Riwayat Mutasi Saldo Anggota</h2>
+        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-700 text-xs text-gray-400 uppercase sticky top-0 bg-slate-900/95 backdrop-blur z-10">
+                <th class="p-2.5">Waktu</th>
+                <th class="p-2.5">Nama Anggota</th>
+                <th class="p-2.5">Tipe</th>
+                <th class="p-2.5 text-right">Nominal ($)</th>
+                <th class="p-2.5">Keterangan</th>
+                <th class="p-2.5">Pelapor</th>
+              </tr>
+            </thead>
+            <tbody id="saldoHistoryTableBody" class="divide-y divide-slate-800 text-sm">
+              <tr><td colspan="6" class="p-4 text-center text-gray-500">Belum ada riwayat mutasi saldo.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+
   <!-- MODAL KELOLA KATALOG AMMO DINAMIS -->
   <div id="ammoCatalogModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
     <div class="glass-card w-full max-w-4xl max-h-[90vh] rounded-2xl border border-amber-500/40 flex flex-col overflow-hidden animate-modal-in">
@@ -1347,6 +1500,7 @@
       else if (sectionId === 'sectionBisnis') modulKey = 'bisnis';
       else if (sectionId === 'sectionSetoran') modulKey = 'setoran';
       else if (sectionId === 'sectionMember') modulKey = 'member';
+      else if (sectionId === 'sectionSaldoMember') modulKey = 'saldo';
 
       const urlBaru = `/dashboard/${modulKey}`;
       window.history.pushState({ section: sectionId }, '', urlBaru);
@@ -1364,6 +1518,7 @@
       document.getElementById('sectionBisnis').classList.add('hidden');
       document.getElementById('sectionSetoran').classList.add('hidden');
       document.getElementById('sectionMember').classList.add('hidden');
+      document.getElementById('sectionSaldoMember').classList.add('hidden');
 
       const btnBack = document.getElementById('btnBackMenu');
       const subtitle = document.getElementById('headerSubtitle');
@@ -1384,13 +1539,14 @@
         else if(sectionId === 'sectionKalkulatorSenjata') subtitle.innerText = "Modul Kalkulator Bisnis Senjata";
         else if(sectionId === 'sectionKalkulator') subtitle.innerText = "Modul Transaksi Partner Kelompok";
         else if(sectionId === 'sectionBrankas') subtitle.innerText = "Modul Data Brankas (Inventaris & Riwayat)";
-        else if(sectionId === 'sectionBeliWarga') subtitle.innerText = "Modul Transaksi Warga (Beli & Jual)";
+        else if(sectionId === 'sectionBeliWarga') { subtitle.innerText = "Modul Transaksi Warga (Beli & Jual)"; syncHargaWargaFromAnalisa(false); }
         else if(sectionId === 'sectionBisnis') subtitle.innerText = "Modul Data Bisnis (Kas Uang Merah & Putih)";
         else if(sectionId === 'sectionSetoran') {
           subtitle.innerText = "Modul Data Setoran Bahan Harian & Mingguan Klub";
           switchSetoranTab('harian');
         }
         else if(sectionId === 'sectionMember') subtitle.innerText = "Modul Data Anggota, Hierarki Rank & Status Keaktifan";
+        else if(sectionId === 'sectionSaldoMember') { subtitle.innerText = "Modul Saldo Member (Konversi Setoran & Belanja Brankas)"; renderSaldoMemberUI(); }
       }
 
       applyRolePermissions();
@@ -1420,6 +1576,7 @@
         else if (modul === 'bisnis') targetSection = 'sectionBisnis';
         else if (modul === 'setoran') targetSection = 'sectionSetoran';
         else if (modul === 'member') targetSection = 'sectionMember';
+        else if (modul === 'saldo') targetSection = 'sectionSaldoMember';
 
         tampilkanBagianAktif(targetSection);
       }
@@ -1585,6 +1742,8 @@
     let currentSetoranTab = "harian";
     let activePeriod = "Harian";
     let memberList = {};
+    let memberBalances = {};
+    let saldoHistory = [];
 
     let groupsData = {};
     let currentGroupKey = "";
@@ -1611,6 +1770,8 @@
         setoranDataMingguan = data.setoran || { "Minggu 1": {} };
         setoranDataHarian = data.setoran_harian || { "Harian": {} };
         memberList = data.club_members || {};
+        memberBalances = data.member_balances || {};
+        saldoHistory = data.saldo_history || [];
       } else {
         db.ref('nmc_data').set({
           inventory: defaultVaultStock, history: [], business: [], beli_warga: [],
@@ -1623,6 +1784,7 @@
       renderBeliWargaHistory();
       renderSetoranTable();
       renderMemberTable();
+      renderSaldoMemberUI();
       calcBahan();
     });
 
@@ -1888,7 +2050,9 @@
         beli_warga: beliWargaHistory,
         setoran: setoranDataMingguan,
         setoran_harian: setoranDataHarian,
-        club_members: memberList
+        club_members: memberList,
+        member_balances: memberBalances,
+        saldo_history: saldoHistory
       });
       db.ref('groups_data').set(groupsData);
     }
@@ -2332,11 +2496,31 @@
         if (totSteel > 0) vaultHistory.unshift({ id: Date.now() + 5, date: timestamp, item: "Steel", action: "ADD", diff: `+${totSteel}`, desc: `Setoran ${activePeriod}`, author: authorName });
         if (totRecycle > 0) vaultHistory.unshift({ id: Date.now() + 6, date: timestamp, item: "Barang Recycle", action: "ADD", diff: `+${totRecycle}`, desc: `Setoran ${activePeriod}`, author: authorName });
 
+        const saldoRates = getSaldoTampungRates();
         let text = `📋 **REKAP SETORAN BAHAN AMMO ${currentSetoranTab.toUpperCase()} (${activePeriod.toUpperCase()})**\n\n`;
         for (let name in currentList) {
           const item = currentList[name];
           const status = item.lunas ? "Lunas ✅" : "Belum Lunas ❌";
-          text += `• **${name}** | Alum: ${item.aluminium || 0} | Copper: ${item.copper || 0} | Emas: ${item.emas || 0} | Scrap: ${item.metal_scrap || 0} | Steel: ${item.steel || 0} | Recycle: ${item.barang_recycle || 0} | [${status}]\n`;
+          const nAlum = parseInt(item.aluminium || 0) || 0;
+          const nCopper = parseInt(item.copper || 0) || 0;
+          const nEmas = parseInt(item.emas || 0) || 0;
+          const nScrap = parseInt(item.metal_scrap || 0) || 0;
+          const nSteel = parseInt(item.steel || 0) || 0;
+          const nRecycle = parseInt(item.barang_recycle || 0) || 0;
+          const earnedSaldo = ((nAlum + nCopper + nScrap + nSteel + nRecycle) * saldoRates.umum) + (nEmas * saldoRates.emas);
+          if (earnedSaldo > 0) {
+            memberBalances[name] = (Number(memberBalances[name]) || 0) + earnedSaldo;
+            saldoHistory.unshift({
+              id: Date.now() + Math.random(),
+              date: timestamp,
+              member: name,
+              type: "IN",
+              amount: earnedSaldo,
+              desc: `Setoran ${activePeriod} (Alum:${nAlum}, Cop:${nCopper}, Emas:${nEmas}, Scr:${nScrap}, Stl:${nSteel}, Rec:${nRecycle})`,
+              author: authorName
+            });
+          }
+          text += `• **${name}** | Alum: ${nAlum} | Copper: ${nCopper} | Emas: ${nEmas} | Scrap: ${nScrap} | Steel: ${nSteel} | Recycle: ${nRecycle} | Saldo: +$${earnedSaldo.toLocaleString('id-ID')} | [${status}]\n`;
         }
         text += `\n📊 **TOTAL KESELURUHAN DITERIMA BRANKAS:**\n`;
         text += `• Aluminium: ${totAlum} | Copper: ${totCopper} | Emas: ${totEmas} | Metal Scrap: ${totScrap} | Steel: ${totSteel} | Barang Recycle: ${totRecycle}`;
@@ -2356,6 +2540,7 @@
         renderVaultInventory();
         renderVaultHistory();
         renderSetoranTable();
+        renderSaldoMemberUI();
 
         showCustomAlert(`Sukses! Setoran bahan ammo ${activePeriod} berhasil dimasukkan ke Brankas, dikirim ke Discord, dan data tabel otomatis di-reset.`);
       });
@@ -2367,6 +2552,81 @@
         saveDataToCloud();
         renderMemberTable();
       });
+    }
+
+    function getHargaWargaFromAnalisa(itemName) {
+      const zoneEl = document.getElementById("wargaPriceZone");
+      const zone = zoneEl ? zoneEl.value : "10";
+      if (zone === "manual") return null;
+
+      const txType = document.getElementById("wargaTxType")?.value || "beli";
+      const baseUmum = parseFloat(document.getElementById("baseUmumPrice")?.value) || 55;
+      const baseEmas = parseFloat(document.getElementById("baseEmasPrice")?.value) || 95;
+      const bpPrice = parseFloat(document.getElementById("craftBpPrice")?.value) || 5000;
+      const pctSupplier = parseFloat(document.getElementById("pctSupplier")?.value) || 20;
+      const pctBuffer = parseFloat(document.getElementById("pctBuffer")?.value) || 50;
+      const pctGrosir = parseFloat(document.getElementById("pctGrosir")?.value) || 20;
+      const pctEceran = parseFloat(document.getElementById("pctEceran")?.value) || 35;
+
+      // Bahan Ammo
+      const bahanUmumList = ["Aluminium", "Copper", "Metal Scrap", "Steel", "Barang Recycle"];
+      if (bahanUmumList.includes(itemName) || itemName === "Emas") {
+        const base = itemName === "Emas" ? baseEmas : baseUmum;
+        let pct = 0;
+        if (zone === "10") pct = 10;
+        else if (zone === "supplier") pct = pctSupplier;
+        else if (zone === "buffer") pct = pctBuffer;
+        return Math.round(base * (1 + pct / 100));
+      }
+      if (itemName === "Blueprint Ammo") {
+        return Math.round(bpPrice);
+      }
+
+      // Box Ammo (ambil estimasi harga dari Analisa Ammo)
+      const calcBoxPrice = (recKey) => {
+        const rec = ammoNewRecipes[recKey];
+        if (!rec) return null;
+        let bahanAsli = 0;
+        for (let k in rec) {
+          if (["name","active","sellPrice","image","Blueprint Ammo"].includes(k)) continue;
+          const p = (k === "Emas") ? baseEmas : baseUmum;
+          bahanAsli += (rec[k] || 0) * p;
+        }
+        const hppBuffer = (bahanAsli * (1 + pctBuffer / 100)) + bpPrice;
+        if (txType === "jual") {
+          const pctSell = (zone === "supplier" || zone === "0") ? pctGrosir : pctEceran;
+          return Math.round((hppBuffer * (1 + pctSell / 100)) / 100) * 100;
+        }
+        return Math.round(hppBuffer / 100) * 100;
+      };
+      if (itemName === "Box Ammo 9") return calcBoxPrice("9");
+      if (itemName === "Box Ammo 45") return calcBoxPrice("45");
+
+      return null;
+    }
+
+    function applyHargaAnalisaKeBaris(row) {
+      if (!row) return;
+      const itemSel = row.querySelector(".row-item");
+      const priceInp = row.querySelector(".row-price");
+      if (!itemSel || !priceInp) return;
+      const harga = getHargaWargaFromAnalisa(itemSel.value);
+      if (harga !== null) {
+        priceInp.value = harga;
+        hitungTotalBeliWarga();
+      }
+    }
+
+    function syncHargaWargaFromAnalisa(forceAll = false) {
+      const zoneEl = document.getElementById("wargaPriceZone");
+      if (!zoneEl || zoneEl.value === "manual") return;
+      const rows = document.querySelectorAll(".beli-row");
+      rows.forEach(r => {
+        if (forceAll || (parseFloat(r.querySelector(".row-price")?.value) || 0) === 0) {
+          applyHargaAnalisaKeBaris(r);
+        }
+      });
+      hitungTotalBeliWarga();
     }
 
     function gantiLabelTxWarga() {
@@ -2384,6 +2644,7 @@
         labelNama.innerText = "Nama Warga (Penjual)";
         labelItem.innerText = "Daftar Bahan yang Dibeli:";
       }
+      syncHargaWargaFromAnalisa(true);
     }
 
     function tambahBarisBeli() {
@@ -2391,13 +2652,8 @@
       const rowHtml = `
         <div class="beli-row grid grid-cols-1 md:grid-cols-12 gap-3 items-center bg-slate-900/60 p-3 rounded-xl border border-slate-800">
           <div class="md:col-span-4">
-            <select class="row-item w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none">
-              <optgroup label="Bahan Ammo Baru"><option value="Aluminium">Aluminium</option><option value="Copper">Copper</option><option value="Emas">Emas</option><option value="Metal Scrap">Metal Scrap</option><option value="Steel">Steel</option><option value="Barang Recycle">Barang Recycle</option><option value="Blueprint Ammo">Blueprint Ammo</option></optgroup>
-              <optgroup label="Box Ammo Baru"><option value="Box Ammo 45">Box Ammo 45</option><option value="Box Ammo 9">Box Ammo 9</option></optgroup>
-              <optgroup label="Bahan Dasar"><option value="Iron">Iron</option><option value="Carbon">Carbon</option><option value="Glass">Glass</option><option value="Rubber">Rubber</option><option value="Plastik">Plastik</option><option value="Box Recycle">Box Recycle</option></optgroup>
-              <optgroup label="Pack Ammo"><option value="Pack Ammo 50AE">Pack Ammo 50AE</option><option value="Pack Ammo 9MM">Pack Ammo 9MM</option><option value="Pack Ammo 38MM">Pack Ammo 38MM</option><option value="Pack Ammo 44MM">Pack Ammo 44MM</option></optgroup>
-              <optgroup label="Barham"><option value="Kecubung">Kecubung</option><option value="Jamur">Jamur</option><option value="Weed">Weed</option><option value="Joint">Joint</option></optgroup>
-              <optgroup label="Senjata & Item Lain"><option value="Vest">Vest</option><option value="Senjata DA">Senjata DA</option><option value="Senjata P50">Senjata P50</option><option value="Senjata TAC9">Senjata TAC9</option><option value="Senjata Ceramic">Senjata Ceramic</option><option value="Senjata Micro SMG">Senjata Micro SMG</option><option value="Senjata Mini SMG">Senjata Mini SMG</option><option value="Senjata Revolver Mk2">Senjata Revolver Mk2</option></optgroup>
+            <select class="row-item w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none" onchange="applyHargaAnalisaKeBaris(this.closest('.beli-row'))">
+              <optgroup label="Bahan Ammo Baru"><option value="Copper">Copper</option><option value="Emas">Emas</option><option value="Metal Scrap">Metal Scrap</option><option value="Steel">Steel</option><option value="Barang Recycle">Barang Recycle</option></optgroup>
             </select>
           </div>
           <div class="md:col-span-2"><input type="number" min="1" value="1" placeholder="Qty" class="row-qty w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white focus:outline-none" oninput="hitungTotalBeliWarga()"></div>
@@ -2406,6 +2662,8 @@
           <div class="md:col-span-1 text-center"><button type="button" onclick="hapusBarisBeli(this)" class="text-red-400 hover:text-red-300 p-2 cursor-pointer"><i class="fa-solid fa-trash"></i></button></div>
         </div>`;
       container.insertAdjacentHTML('beforeend', rowHtml);
+      const rows = container.querySelectorAll('.beli-row');
+      if (rows.length > 0) applyHargaAnalisaKeBaris(rows[rows.length - 1]);
     }
 
     function hapusBarisBeli(btn) {
@@ -3153,10 +3411,10 @@
       const qtyEl = document.getElementById("buyCalcQty");
       if (!itemEl || !zoneEl || !qtyEl) return;
 
-      const baseUmum = parseFloat(document.getElementById("baseUmumPrice").value) || 50;
-      const baseEmas = parseFloat(document.getElementById("baseEmasPrice").value) || 92;
+      const baseUmum = parseFloat(document.getElementById("baseUmumPrice").value) || 55;
+      const baseEmas = parseFloat(document.getElementById("baseEmasPrice").value) || 95;
       const pctSupplier = parseFloat(document.getElementById("pctSupplier").value) || 20;
-      const pctBuffer = parseFloat(document.getElementById("pctBuffer").value) || 50;
+      const pctBuffer = parseFloat(document.getElementById("pctBuffer").value) || 55;
 
       const basePrice = itemEl.value === "emas" ? baseEmas : baseUmum;
       let pct = 0;
@@ -3177,8 +3435,8 @@
       const qty = Math.max(1, parseInt(document.getElementById("craftPackQty").value) || 1);
       const bpPrice = parseFloat(document.getElementById("craftBpPrice").value) || 0;
       let sellPrice = parseFloat(document.getElementById("craftSellPrice").value) || 0;
-      const baseUmum = parseFloat(document.getElementById("baseUmumPrice").value) || 50;
-      const baseEmas = parseFloat(document.getElementById("baseEmasPrice").value) || 92;
+      const baseUmum = parseFloat(document.getElementById("baseUmumPrice").value) || 55;
+      const baseEmas = parseFloat(document.getElementById("baseEmasPrice").value) || 95;
 
       const pctBuffer = parseFloat(document.getElementById("pctBuffer").value) || 0;
       const pctSupplier = parseFloat(document.getElementById("pctSupplier").value) || 20;
@@ -3738,6 +3996,300 @@
       navigator.clipboard.writeText(text)
         .then(() => showCustomAlert("Ringkasan transaksi gabungan berhasil disalin ke clipboard!"))
         .catch(() => showCustomAlert("Gagal menyalin ringkasan ke clipboard.", "error"));
+    }
+
+
+    // --- MODUL SALDO MEMBER (DOMPET SETORAN & BELANJA BRANKAS) ---
+    function getSaldoTampungRates() {
+      const zoneEl = document.getElementById("saldoRateZone");
+      const zone = zoneEl ? zoneEl.value : "10";
+      const baseUmum = parseFloat(document.getElementById("baseUmumPrice")?.value) || 55;
+      const baseEmas = parseFloat(document.getElementById("baseEmasPrice")?.value) || 95;
+      const pctSupplier = parseFloat(document.getElementById("pctSupplier")?.value) || 20;
+      const pctBuffer = parseFloat(document.getElementById("pctBuffer")?.value) || 50;
+
+      let pct = 0;
+      if (zone === "10") pct = 10;
+      else if (zone === "supplier") pct = pctSupplier;
+      else if (zone === "buffer") pct = pctBuffer;
+
+      return {
+        umum: Math.round(baseUmum * (1 + pct / 100)),
+        emas: Math.round(baseEmas * (1 + pct / 100)),
+        pct
+      };
+    }
+
+    function updateSaldoRatePreview() {
+      const el = document.getElementById("saldoRatePreviewText");
+      if (!el) return;
+      const r = getSaldoTampungRates();
+      el.innerText = `Umum: $${r.umum.toLocaleString('id-ID')}/pcs • Emas: $${r.emas.toLocaleString('id-ID')}/pcs`;
+    }
+
+    function renderSaldoMemberUI() {
+      updateSaldoRatePreview();
+      const totalEl = document.getElementById("saldoTotalBeredar");
+      const countEl = document.getElementById("saldoJumlahPemilik");
+      if (!totalEl || !countEl) return;
+
+      const allNamesSet = new Set([...Object.keys(memberList), ...Object.keys(memberBalances)]);
+      const allNames = Array.from(allNamesSet).sort((a, b) => a.localeCompare(b));
+
+      let totalSaldo = 0;
+      let countPemilik = 0;
+      allNames.forEach(n => {
+        const b = Number(memberBalances[n]) || 0;
+        if (b > 0) {
+          totalSaldo += b;
+          countPemilik++;
+        }
+      });
+      totalEl.innerText = `$${Math.round(totalSaldo).toLocaleString('id-ID')}`;
+      countEl.innerText = `${countPemilik} Member`;
+
+      // Populate member dropdowns
+      const shopSel = document.getElementById("saldoShopMember");
+      const manSel = document.getElementById("saldoManualMember");
+      const prevShop = shopSel ? shopSel.value : "";
+      const prevMan = manSel ? manSel.value : "";
+      const optsHtml = allNames.length > 0
+        ? allNames.map(n => `<option value="${n}">${n} ($${Math.round(Number(memberBalances[n]) || 0).toLocaleString('id-ID')})</option>`).join('')
+        : `<option value="">Belum ada anggota</option>`;
+      if (shopSel) { shopSel.innerHTML = optsHtml; if (prevShop && allNames.includes(prevShop)) shopSel.value = prevShop; }
+      if (manSel) { manSel.innerHTML = optsHtml; if (prevMan && allNames.includes(prevMan)) manSel.value = prevMan; }
+
+      // Populate vault item dropdown for shopping
+      const itemSel = document.getElementById("saldoShopItem");
+      if (itemSel) {
+        const prevItem = itemSel.value;
+        const vItems = Object.keys(vaultStock).sort((a, b) => a.localeCompare(b));
+        itemSel.innerHTML = vItems.map(k => `<option value="${k}">${k} (Stok: ${(vaultStock[k] || 0).toLocaleString('id-ID')})</option>`).join('');
+        if (prevItem && vItems.includes(prevItem)) itemSel.value = prevItem;
+      }
+
+      updateSaldoShopMemberInfo();
+      if ((parseFloat(document.getElementById("saldoShopPrice")?.value) || 0) === 0) autoFillSaldoShopPrice();
+      else calcSaldoShopTotal();
+      renderSaldoMemberTable();
+      renderSaldoHistoryTable();
+    }
+
+    function updateSaldoShopMemberInfo() {
+      const m = document.getElementById("saldoShopMember")?.value || "";
+      const bal = Number(memberBalances[m]) || 0;
+      const el = document.getElementById("saldoShopCurrentText");
+      if (el) el.innerText = `Sisa Saldo: $${Math.round(bal).toLocaleString('id-ID')}`;
+      calcSaldoShopTotal();
+    }
+
+    function autoFillSaldoShopPrice() {
+      const item = document.getElementById("saldoShopItem")?.value || "";
+      const stock = vaultStock[item] || 0;
+      const stEl = document.getElementById("saldoShopStockText");
+      if (stEl) stEl.innerText = `Stok Brankas: ${stock.toLocaleString('id-ID')}`;
+
+      const priceEl = document.getElementById("saldoShopPrice");
+      if (!priceEl) return;
+
+      const rates = getSaldoTampungRates();
+      const baseUmum = parseFloat(document.getElementById("baseUmumPrice")?.value) || 55;
+      const baseEmas = parseFloat(document.getElementById("baseEmasPrice")?.value) || 95;
+      const bpPrice = parseFloat(document.getElementById("craftBpPrice")?.value) || 5000;
+      const pctBuffer = parseFloat(document.getElementById("pctBuffer")?.value) || 50;
+      const pctGrosir = parseFloat(document.getElementById("pctGrosir")?.value) || 20;
+
+      const bahanUmum = ["Aluminium", "Copper", "Metal Scrap", "Steel", "Barang Recycle"];
+      if (bahanUmum.includes(item)) priceEl.value = rates.umum;
+      else if (item === "Emas") priceEl.value = rates.emas;
+      else if (item === "Blueprint Ammo") priceEl.value = Math.round(bpPrice);
+      else if (item === "Box Ammo 9" || item === "Box Ammo 45") {
+        const recKey = item === "Box Ammo 9" ? "9" : "45";
+        const rec = ammoNewRecipes[recKey];
+        if (rec) {
+          let bAsli = 0;
+          for (let k in rec) {
+            if (["name","active","sellPrice","image","Blueprint Ammo"].includes(k)) continue;
+            bAsli += (rec[k] || 0) * (k === "Emas" ? baseEmas : baseUmum);
+          }
+          const hppBuf = (bAsli * (1 + pctBuffer / 100)) + bpPrice;
+          priceEl.value = Math.round((hppBuf * (1 + pctGrosir / 100)) / 100) * 100;
+        }
+      }
+      calcSaldoShopTotal();
+    }
+
+    function calcSaldoShopTotal() {
+      const m = document.getElementById("saldoShopMember")?.value || "";
+      const bal = Number(memberBalances[m]) || 0;
+      const item = document.getElementById("saldoShopItem")?.value || "";
+      const stock = vaultStock[item] || 0;
+      const stEl = document.getElementById("saldoShopStockText");
+      if (stEl) stEl.innerText = `Stok Brankas: ${stock.toLocaleString('id-ID')}`;
+
+      const qty = Math.max(0, parseInt(document.getElementById("saldoShopQty")?.value) || 0);
+      const price = Math.max(0, parseFloat(document.getElementById("saldoShopPrice")?.value) || 0);
+      const total = qty * price;
+      const after = bal - total;
+
+      const tEl = document.getElementById("saldoShopTotalText");
+      const aEl = document.getElementById("saldoShopAfterText");
+      if (tEl) tEl.innerText = `$${Math.round(total).toLocaleString('id-ID')}`;
+      if (aEl) {
+        aEl.innerText = after >= 0
+          ? `Sisa setelah belanja: $${Math.round(after).toLocaleString('id-ID')}`
+          : `⚠️ Saldo kurang $${Math.round(Math.abs(after)).toLocaleString('id-ID')}!`;
+        aEl.className = after >= 0 ? "text-[11px] text-emerald-400 mt-0.5 font-semibold" : "text-[11px] text-red-400 mt-0.5 font-bold";
+      }
+    }
+
+    function prosesBelanjaSaldoBrankas() {
+      if (currentUserRole !== "editor") return;
+      const member = document.getElementById("saldoShopMember")?.value || "";
+      const item = document.getElementById("saldoShopItem")?.value || "";
+      const qty = parseInt(document.getElementById("saldoShopQty")?.value) || 0;
+      const price = parseFloat(document.getElementById("saldoShopPrice")?.value) || 0;
+      const total = qty * price;
+
+      if (!member || !item || qty <= 0 || price <= 0) {
+        showCustomAlert("Lengkapi pilihan anggota, barang, qty, dan harga satuan dengan benar!", "error");
+        return;
+      }
+      const bal = Number(memberBalances[member]) || 0;
+      if (bal < total) {
+        showCustomAlert(`Saldo <b>${member}</b> tidak mencukupi! Sisa saldo: $${Math.round(bal).toLocaleString('id-ID')}, Total belanja: $${Math.round(total).toLocaleString('id-ID')}.`, "error");
+        return;
+      }
+      const stock = Number(vaultStock[item]) || 0;
+      if (stock < qty) {
+        showCustomAlert(`Stok <b>${item}</b> di brankas tidak cukup! Stok tersedia: ${stock.toLocaleString('id-ID')}.`, "error");
+        return;
+      }
+
+      const timestamp = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const adminName = localStorage.getItem("nmc_logged_user") || "HighRank";
+
+      memberBalances[member] = bal - total;
+      vaultStock[item] = stock - qty;
+
+      vaultHistory.unshift({
+        id: Date.now() + 1,
+        date: timestamp,
+        item: item,
+        action: "SUB",
+        diff: `-${qty}`,
+        desc: `Belanja Saldo Member (${member})`,
+        author: adminName
+      });
+
+      saldoHistory.unshift({
+        id: Date.now() + 2,
+        date: timestamp,
+        member: member,
+        type: "SHOP",
+        amount: total,
+        desc: `Beli ${item} x${qty} (@$${Math.round(price).toLocaleString('id-ID')})`,
+        author: adminName
+      });
+
+      saveDataToCloud();
+      renderVaultInventory();
+      renderVaultHistory();
+      renderSaldoMemberUI();
+      showCustomAlert(`Berhasil! <b>${member}</b> membeli <b>${item} x${qty}</b> seharga $${Math.round(total).toLocaleString('id-ID')} menggunakan saldo.`);
+    }
+
+    function prosesPenyesuaianSaldoManual() {
+      if (currentUserRole !== "editor") return;
+      const member = document.getElementById("saldoManualMember")?.value || "";
+      const action = document.getElementById("saldoManualAction")?.value || "IN";
+      const amount = parseFloat(document.getElementById("saldoManualAmount")?.value) || 0;
+      const desc = (document.getElementById("saldoManualDesc")?.value || "").trim() || (action === "IN" ? "Top Up Manual" : "Potongan Manual");
+
+      if (!member || amount <= 0) {
+        showCustomAlert("Pilih anggota dan masukkan nominal lebih dari 0!", "error");
+        return;
+      }
+      const cur = Number(memberBalances[member]) || 0;
+      if (action === "OUT" && cur < amount) {
+        showCustomAlert(`Saldo <b>${member}</b> hanya $${Math.round(cur).toLocaleString('id-ID')}, tidak cukup untuk dikurangi $${Math.round(amount).toLocaleString('id-ID')}!`, "error");
+        return;
+      }
+
+      const timestamp = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const adminName = localStorage.getItem("nmc_logged_user") || "HighRank";
+
+      memberBalances[member] = action === "IN" ? cur + amount : cur - amount;
+      saldoHistory.unshift({
+        id: Date.now(),
+        date: timestamp,
+        member: member,
+        type: action === "IN" ? "MANUAL_IN" : "MANUAL_OUT",
+        amount: amount,
+        desc: desc,
+        author: adminName
+      });
+
+      saveDataToCloud();
+      document.getElementById("saldoManualAmount").value = "0";
+      document.getElementById("saldoManualDesc").value = "";
+      renderSaldoMemberUI();
+      showCustomAlert(`Saldo <b>${member}</b> berhasil ${action === "IN" ? "ditambah" : "dikurangi"} sebesar $${Math.round(amount).toLocaleString('id-ID')}.`);
+    }
+
+    function renderSaldoMemberTable() {
+      const container = document.getElementById("saldoMemberTableBody");
+      if (!container) return;
+      const q = (document.getElementById("saldoSearchInput")?.value || "").toLowerCase().trim();
+      const allNamesSet = new Set([...Object.keys(memberList), ...Object.keys(memberBalances)]);
+      let names = Array.from(allNamesSet);
+      if (q) names = names.filter(n => n.toLowerCase().includes(q));
+      names.sort((a, b) => (Number(memberBalances[b]) || 0) - (Number(memberBalances[a]) || 0));
+
+      if (names.length === 0) {
+        container.innerHTML = `<div class="col-span-full p-4 text-center text-gray-500 text-sm">Tidak ada anggota ditemukan.</div>`;
+        return;
+      }
+      container.innerHTML = names.map(n => {
+        const bal = Number(memberBalances[n]) || 0;
+        const rank = memberList[n]?.rank || "Member";
+        return `
+          <div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 hover:border-teal-500/40 rounded-xl px-4 py-3 transition">
+            <div>
+              <div class="text-white font-bold text-sm">${n}</div>
+              <div class="text-amber-300 text-xs font-semibold mt-0.5">${rank}</div>
+            </div>
+            <div class="font-black text-sm ${bal > 0 ? 'text-teal-400' : 'text-gray-500'}">$${Math.round(bal).toLocaleString('id-ID')}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderSaldoHistoryTable() {
+      const tbody = document.getElementById("saldoHistoryTableBody");
+      if (!tbody) return;
+      if (!saldoHistory || saldoHistory.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-500">Belum ada riwayat mutasi saldo.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = saldoHistory.map(h => {
+        let badge = '';
+        let amtClass = 'text-emerald-400';
+        let sign = '+';
+        if (h.type === 'IN') { badge = '<span class="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded text-xs font-bold">Setoran</span>'; }
+        else if (h.type === 'SHOP') { badge = '<span class="bg-teal-500/20 text-teal-400 px-2 py-0.5 rounded text-xs font-bold">Belanja</span>'; amtClass = 'text-red-400'; sign = '-'; }
+        else if (h.type === 'MANUAL_IN') { badge = '<span class="bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded text-xs font-bold">Top Up</span>'; }
+        else { badge = '<span class="bg-orange-500/20 text-orange-300 px-2 py-0.5 rounded text-xs font-bold">Potong</span>'; amtClass = 'text-red-400'; sign = '-'; }
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="p-2.5 text-gray-400 text-xs">${h.date}</td>
+            <td class="p-2.5 text-white font-bold text-xs">${h.member}</td>
+            <td class="p-2.5">${badge}</td>
+            <td class="p-2.5 text-right font-black text-xs ${amtClass}">${sign}$${Math.round(Number(h.amount) || 0).toLocaleString('id-ID')}</td>
+            <td class="p-2.5 text-gray-300 text-xs">${h.desc}</td>
+            <td class="p-2.5 text-gray-400 text-xs">${h.author}</td>
+          </tr>`;
+      }).join('');
     }
 
     renderAmmoCatalogUI();
